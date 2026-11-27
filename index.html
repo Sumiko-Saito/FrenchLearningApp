@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FR 暗記トレーナー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    .blank-input {
+      transition: all 0.2s ease;
+    }
+    .blank-input:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+    /* 正誤アニメーション */
+    @keyframes pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: pop 0.25s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-28">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-2.5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-base sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-indigo-600 text-white text-xs sm:text-sm font-bold">FR</span>
+          FR 暗記トレーナー
+        </h1>
+        <p class="hidden md:block text-xs text-slate-500">5段階のレベル別タイピングで定着</p>
+      </div>
+
+      <!-- 難易度ドロップダウン -->
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <label for="mode-select" class="text-xs font-semibold text-slate-600 shrink-0">レベル:</label>
+        <select id="mode-select" onchange="setMode(this.value)" aria-label="難易度レベルを選択" class="w-full sm:w-auto min-w-0 flex-1 sm:flex-initial px-3 py-1.5 text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100/70 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition">
+          <option value="basic">🌱 初級：骨組み</option>
+          <option value="grammar">📘 中級：文法・細部</option>
+          <option value="chunk">🧩 上級：数単語穴埋め</option>
+          <option value="expert">⚡ 超級：フレーズ再現</option>
+          <option value="master">👑 神級：完全暗唱</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 文章バリエーション切替バー -->
+    <div class="bg-white border-t border-slate-100 px-4 py-2">
+      <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <label for="article-select" class="text-xs font-semibold text-slate-600 shrink-0">文章を選択:</label>
+          <select id="article-select" onchange="setArticle(this.value)" aria-label="文章バリエーションを選択" class="w-full sm:w-auto min-w-0 flex-1 sm:flex-initial px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 bg-indigo-50/70 hover:bg-indigo-50 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition">
+            <option value="business">ビジネス・職場で使える定番表現</option>
+            <option value="risks">TEF Part B：悪影響・リスク重視版</option>
+            <option value="benefits">TEF Part B：利点・メリット重視版</option>
+            <option value="tef1">TEF Part A：思いがけない発見</option>
+            <option value="tef2">TEF Part A：トラブルと介入</option>
+            <option value="tef3">TEF Part A：失踪と勘違い</option>
+            <option value="tef4">TEF Part A：親切と感動の出来事</option>
+            <option value="tef5">TEF Part A：予想外の理由と結末</option>
+          </select>
+        </div>
+        <span id="article-badge" class="text-[11px] text-slate-500">現在：職場の確認・依頼・進捗報告にそのまま使える15フレーズ</span>
+      </div>
+    </div>
+
+    <!-- 進捗バー & 特殊文字バー -->
+    <div class="bg-slate-50 border-t border-slate-200/80 px-4 py-2">
+      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- スコア表示 -->
+        <div class="flex items-center gap-3 text-xs sm:text-sm">
+          <span class="font-medium text-slate-600">達成度: <strong id="score-text" class="text-indigo-600 font-bold">0 / 0</strong></span>
+          <div class="w-24 sm:w-36 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 特殊文字ボタン（クリックで選択中の空欄に挿入） -->
+        <div class="flex items-center gap-1 flex-wrap">
+          <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">特殊文字:</span>
+          <button type="button" onmousedown="insertChar(event, 'é')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">é</button>
+          <button type="button" onmousedown="insertChar(event, 'è')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">è</button>
+          <button type="button" onmousedown="insertChar(event, 'ê')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">ê</button>
+          <button type="button" onmousedown="insertChar(event, 'à')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">à</button>
+          <button type="button" onmousedown="insertChar(event, 'ç')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">ç</button>
+          <button type="button" onmousedown="insertChar(event, '’')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">’</button>
+          <button type="button" onmousedown="insertChar(event, 'É')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">É</button>
+          <button type="button" onmousedown="insertChar(event, 'À')" class="px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition">À</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-4xl mx-auto px-4 pt-6">
+    <!-- 操作ガイド & オプション -->
+    <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="mode-description" class="text-xs sm:text-sm text-indigo-950 leading-relaxed">
+        <span class="font-bold">💡 使い方：</span> 空欄に入力して <kbd class="px-1.5 py-0.5 bg-white border border-indigo-200 rounded text-xs font-mono">Enter</kbd> を押すと次の空欄へ移動します。各段落の「和訳・ヒント」を見ながら練習できます。
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-900 cursor-pointer select-none">
+          <input type="checkbox" id="toggle-hint" checked onchange="toggleHints()" class="rounded text-indigo-600 focus:ring-indigo-500">
+          空欄ヒント
+        </label>
+        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-900 cursor-pointer select-none">
+          <input type="checkbox" id="toggle-ja" checked onchange="toggleTranslations()" class="rounded text-indigo-600 focus:ring-indigo-500">
+          和訳表示
+        </label>
+      </div>
+    </div>
+
+    <!-- TEF Part A リード文バナー -->
+    <div id="prompt-banner" class="hidden mb-5 bg-amber-50/90 border border-amber-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+      <!-- JSで表示 -->
+    </div>
+
+    <!-- 文章エリア -->
+    <div id="text-container" class="space-y-5">
+      <!-- JSで段落を生成 -->
+    </div>
+  </main>
+
+  <!-- フッターアクションバー -->
+  <footer class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 py-3 px-4 z-20">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="checkAll()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1.5">
+          <span>✓</span> まとめて採点する
+        </button>
+        <button onclick="retryIncorrect()" id="retry-incorrect-btn" class="hidden px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold rounded-xl active:scale-95 transition">
+          ✕ 間違えた箇所だけやり直す
+        </button>
+        <button onclick="revealAll()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl active:scale-95 transition">
+          答えを表示
+        </button>
+      </div>
+      <button onclick="resetAll()" class="px-3.5 py-2.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 text-sm font-medium rounded-xl transition">
+        ↺ リセット
+      </button>
+    </div>
+  </footer>
+
+  <!-- 完了モーダル（alert不使用） -->
+  <div id="complete-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 text-center">
+      <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3 font-bold">
+        🎉
+      </div>
+      <h2 class="text-xl font-bold text-slate-900">全問正解です！Félicitations !</h2>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        このレベルの空欄をすべて完璧にタイピングできました。次のレベルに切り替えて、さらに記憶を盤石にしましょう！
+      </p>
+      <div class="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
+        <button onclick="closeModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition">
+          文章を確認する
+        </button>
+        <button onclick="nextLevel()" id="next-level-btn" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition">
+          次のレベルへ進む →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 文章データ一覧
+     * ※ ヒント（hint）にはフランス語の答え自体を含めない
+     */
+    const articlesData = {
+      risks: {
+        label: 'TEF Part B：悪影響・リスク重視版',
+        badge: '現在：メンタル・学業・ネットいじめの懸念を論じる版',
+        paragraphs: [
+          {
+            id: 'p0',
+            ja: '編集長殿',
+            template: '{{p0_1}} le {{p0_2}},',
+            chunkTemplate: '{{p0_c1}} {{p0_c2}},',
+            expertTemplate: '{{p0_e1}},',
+            masterTemplate: '{{p0_m1}}',
+            blanks: {
+              p0_1: { ans: 'Monsieur', hint: '敬称（男性）', levels: [] },
+              p0_2: { ans: 'rédacteur en chef', hint: '編集長', levels: ['basic', 'grammar'] },
+              p0_c1: { ans: 'Monsieur le', hint: '敬称＋定冠詞', levels: ['chunk'] },
+              p0_c2: { ans: 'rédacteur en chef', hint: '編集長', levels: ['chunk'] },
+              p0_e1: { ans: 'Monsieur le rédacteur en chef', hint: '編集長殿', levels: ['expert'] },
+              p0_m1: { ans: 'Monsieur le rédacteur en chef,', hint: '宛名（編集長殿、）', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p1',
+            ja: '最近貴紙に掲載された、若者に対するSNSの影響の問題を取り上げた記事を受けまして、いくつかの考察をお伝えすることで議論を深めたいと存じます。',
+            template: '{{p1_1}} votre article {{p1_2}} récemment dans votre journal, dans {{p1_3}} vous {{p1_4}} la question de l’influence des réseaux sociaux sur les jeunes, je {{p1_5}} alimenter le débat {{p1_6}} vous {{p1_7}} part {{p1_8}} quelques réflexions.',
+            chunkTemplate: '{{p1_c1}} votre article {{p1_c2}} dans votre journal, {{p1_c3}} vous abordiez {{p1_c4}} de l’influence des réseaux sociaux sur les jeunes, {{p1_c5}} alimenter le débat {{p1_c6}} part {{p1_c7}}.',
+            expertTemplate: '{{p1_e1}} dans votre journal, {{p1_e2}} de l’influence des réseaux sociaux sur les jeunes, {{p1_e3}} {{p1_e4}}.',
+            masterTemplate: '{{p1_m1}} l’influence des réseaux sociaux sur les jeunes, {{p1_m2}}',
+            blanks: {
+              p1_1: { ans: 'Suite à', hint: '〜を受けて（文頭の前置詞句）', levels: ['basic', 'grammar'] },
+              p1_2: { ans: 'paru', hint: '掲載された（過去分詞）', levels: ['grammar'] },
+              p1_3: { ans: 'lequel', hint: '関係代名詞（男性単数の先行詞を受ける）', levels: ['grammar'] },
+              p1_4: { ans: 'abordiez', hint: '取り上げていた（半過去）', levels: ['basic'] },
+              p1_5: { ans: 'souhaiterais', hint: '〜したいのですが（条件法現在）', levels: ['basic'] },
+              p1_6: { ans: 'en', hint: '〜することで（ジェロンディフの前置詞）', levels: ['grammar'] },
+              p1_7: { ans: 'faisant', hint: '伝える（現在分詞）', levels: ['basic', 'grammar'] },
+              p1_8: { ans: 'de', hint: '〜を伝える（前置詞）', levels: ['grammar'] },
+              p1_c1: { ans: 'Suite à', hint: '〜を受けて', levels: ['chunk'] },
+              p1_c2: { ans: 'paru récemment', hint: '最近掲載された', levels: ['chunk'] },
+              p1_c3: { ans: 'dans lequel', hint: 'その中で', levels: ['chunk'] },
+              p1_c4: { ans: 'la question', hint: '〜の問題を', levels: ['chunk'] },
+              p1_c5: { ans: 'je souhaiterais', hint: '私は〜したいと存じます', levels: ['chunk'] },
+              p1_c6: { ans: 'en vous faisant', hint: 'あなたに〜することで', levels: ['chunk'] },
+              p1_c7: { ans: 'de quelques réflexions', hint: 'いくつかの考察を', levels: ['chunk'] },
+              p1_e1: { ans: 'Suite à votre article paru récemment', hint: '最近掲載されたあなたの記事を受けて', levels: ['expert'] },
+              p1_e2: { ans: 'dans lequel vous abordiez la question', hint: 'その中であなたは〜の問題を取り上げていた', levels: ['expert'] },
+              p1_e3: { ans: 'je souhaiterais alimenter le débat', hint: '私は議論を深めたいと存じます', levels: ['expert'] },
+              p1_e4: { ans: 'en vous faisant part de quelques réflexions', hint: 'いくつかの考察をお伝えすることで', levels: ['expert'] },
+              p1_m1: { ans: 'Suite à votre article paru récemment dans votre journal, dans lequel vous abordiez la question de', hint: '第1段落・前半（テーマの前まで）', levels: ['master'], fullWidth: true },
+              p1_m2: { ans: 'je souhaiterais alimenter le débat en vous faisant part de quelques réflexions.', hint: '第1段落・後半（テーマの後ろ）', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '確かに、SNSはやり取りを円滑にし、若者が身近な人たちと連絡を取り続けることを可能にします。しかしながら、この問題のいくつかの側面を考慮に入れることが私には重要であるように思われます。',
+            template: '{{p2_1}}, les réseaux sociaux facilitent les échanges et permettent aux jeunes de rester en contact avec leurs proches. {{p2_2}}, il me {{p2_3}} important {{p2_4}} prendre en {{p2_5}} plusieurs aspects de cette question.',
+            chunkTemplate: '{{p2_c1}}, les réseaux sociaux facilitent les échanges et permettent aux jeunes de rester en contact avec leurs proches. {{p2_c2}}, il me {{p2_c3}} de prendre {{p2_c4}} plusieurs aspects {{p2_c5}}.',
+            expertTemplate: '{{p2_e1}}, les réseaux sociaux facilitent les échanges et permettent aux jeunes de rester en contact avec leurs proches. {{p2_e2}} {{p2_e3}}.',
+            masterTemplate: '{{p2_m1}}, les réseaux sociaux facilitent les échanges et permettent aux jeunes de rester en contact avec leurs proches. {{p2_m2}}',
+            blanks: {
+              p2_1: { ans: 'Certes', hint: '確かに（譲歩）', levels: ['basic'] },
+              p2_2: { ans: 'Toutefois', hint: 'しかしながら（逆接）', levels: ['basic', 'grammar'] },
+              p2_3: { ans: 'semble', hint: '私には〜と思われる（直説法現在）', levels: ['basic'] },
+              p2_4: { ans: 'de', hint: '非人称構文で不定詞を導く前置詞', levels: ['grammar'] },
+              p2_5: { ans: 'compte', hint: '考慮に入れる（成句の名詞部分）', levels: ['basic', 'grammar'] },
+              p2_c1: { ans: 'Certes', hint: '確かに', levels: ['chunk'] },
+              p2_c2: { ans: 'Toutefois', hint: 'しかしながら', levels: ['chunk'] },
+              p2_c3: { ans: 'semble important', hint: '重要であるように思われる', levels: ['chunk'] },
+              p2_c4: { ans: 'en compte', hint: '考慮に（入れる）', levels: ['chunk'] },
+              p2_c5: { ans: 'de cette question', hint: 'この問題の', levels: ['chunk'] },
+              p2_e1: { ans: 'Certes', hint: '確かに', levels: ['expert'] },
+              p2_e2: { ans: 'Toutefois, il me semble important', hint: 'しかしながら、私には重要だと思われる', levels: ['expert'] },
+              p2_e3: { ans: 'de prendre en compte plusieurs aspects de cette question', hint: 'この問題のいくつかの側面を考慮に入れることが', levels: ['expert'] },
+              p2_m1: { ans: 'Certes', hint: '第2段落・1文目の冒頭（譲歩）', levels: ['master'] },
+              p2_m2: { ans: 'Toutefois, il me semble important de prendre en compte plusieurs aspects de cette question.', hint: '第2段落・2文目すべて（逆接＋非人称構文）', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: 'まず第一に、SNSの過度な利用は若者のメンタルヘルスを損なう可能性があります。実際、彼らは自分を他人と比べる傾向があり、そのことが自己肯定感を揺るがすことがあります。一例として、見かけ上完璧な外見を見せている人々の写真を見るとコンプレックスを抱く十代の若者もいます。このことは、こうしたプラットフォームが彼らの心理的ウェルビーイングに影響を及ぼし得ることをよく示しています。',
+            template: '{{p3_1}}, une utilisation excessive des réseaux sociaux peut nuire à la santé mentale des jeunes. {{p3_2}}, ils ont tendance à se comparer aux autres, ce qui peut fragiliser leur estime de soi. {{p3_3}} d’exemple, certains adolescents se sentent complexés lorsqu’ils voient des photos de personnes affichant une apparence prétendument parfaite. {{p3_4}} montre {{p3_5}} que ces plateformes peuvent avoir des répercussions sur leur bien-être psychologique.',
+            chunkTemplate: '{{p3_c1}}, une utilisation excessive des réseaux sociaux peut nuire à la santé mentale des jeunes. {{p3_c2}}, ils ont tendance à se comparer aux autres, ce qui peut fragiliser leur estime de soi. {{p3_c3}}, certains adolescents se sentent complexés lorsqu’ils voient des photos de personnes affichant une apparence prétendument parfaite. {{p3_c4}} bien que ces plateformes peuvent avoir des répercussions sur leur bien-être psychologique.',
+            expertTemplate: '{{p3_e1}}, une utilisation excessive des réseaux sociaux peut nuire à la santé mentale des jeunes. {{p3_e2}}, ils ont tendance à se comparer aux autres, ce qui peut fragiliser leur estime de soi. {{p3_e3}}, certains adolescents se sentent complexés lorsqu’ils voient des photos de personnes affichant une apparence prétendument parfaite. {{p3_e4}} ces plateformes peuvent avoir des répercussions sur leur bien-être psychologique.',
+            masterTemplate: '{{p3_m1}}, une utilisation excessive des réseaux sociaux peut nuire à la santé mentale des jeunes. {{p3_m2}}, ils ont tendance à se comparer aux autres, ce qui peut fragiliser leur estime de soi. {{p3_m3}}, certains adolescents se sentent complexés lorsqu’ils voient des photos de personnes affichant une apparence prétendument parfaite. {{p3_m4}} ces plateformes peuvent avoir des répercussions sur leur bien-être psychologique.',
+            blanks: {
+              p3_1: { ans: 'Tout d’abord', hint: 'まず第一に', levels: ['basic'] },
+              p3_2: { ans: 'En effet', hint: '実際（理由・説明の導入）', levels: ['basic'] },
+              p3_3: { ans: 'À titre', hint: '一例として（前半の2語）', levels: ['basic', 'grammar'] },
+              p3_4: { ans: 'Cela', hint: 'このことは（指示代名詞）', levels: ['grammar'] },
+              p3_5: { ans: 'bien', hint: '〜をよく示している（強調の副詞）', levels: ['grammar'] },
+              p3_c1: { ans: 'Tout d’abord', hint: 'まず第一に', levels: ['chunk'] },
+              p3_c2: { ans: 'En effet', hint: '実際', levels: ['chunk'] },
+              p3_c3: { ans: 'À titre d’exemple', hint: '一例として', levels: ['chunk'] },
+              p3_c4: { ans: 'Cela montre', hint: 'このことは示している', levels: ['chunk'] },
+              p3_e1: { ans: 'Tout d’abord', hint: 'まず第一に', levels: ['expert'] },
+              p3_e2: { ans: 'En effet', hint: '実際', levels: ['expert'] },
+              p3_e3: { ans: 'À titre d’exemple', hint: '一例として', levels: ['expert'] },
+              p3_e4: { ans: 'Cela montre bien que', hint: 'このことは〜ということをよく示している', levels: ['expert'] },
+              p3_m1: { ans: 'Tout d’abord', hint: '第3段落・1文目', levels: ['master'] },
+              p3_m2: { ans: 'En effet', hint: '第3段落・2文目', levels: ['master'] },
+              p3_m3: { ans: 'À titre d’exemple', hint: '第3段落・3文目', levels: ['master'] },
+              p3_m4: { ans: 'Cela montre bien que', hint: '第3段落・4文目', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p4',
+            ja: '次に、これらのプラットフォームは学業の成功を危うくする恐れがあります。事実として、通知や動画が絶えず若者の注意を逸らし、集中力を損なっています。例えば、宿題に時間を割く代わりに何時間もスマートフォンを見て過ごす生徒もいます。このようにして、過度な使用は学業成績の低下をもたらすことがあります。',
+            template: '{{p4_1}}, ces plateformes risquent de compromettre la réussite scolaire. {{p4_2}} fait, les notifications et les vidéos détournent constamment l’attention des jeunes, ce qui nuit à leur concentration. {{p4_3}} exemple, certains élèves passent plusieurs heures sur leur téléphone au lieu de consacrer du temps à leurs devoirs. {{p4_4}}, un usage excessif peut entraîner une baisse de leurs résultats scolaires.',
+            chunkTemplate: '{{p4_c1}}, ces plateformes risquent de compromettre la réussite scolaire. {{p4_c2}}, les notifications et les vidéos détournent constamment l’attention des jeunes, ce qui nuit à leur concentration. {{p4_c3}}, certains élèves passent plusieurs heures sur leur téléphone au lieu de consacrer du temps à leurs devoirs. {{p4_c4}}, un usage excessif peut entraîner une baisse de leurs résultats scolaires.',
+            expertTemplate: '{{p4_e1}}, ces plateformes risquent de compromettre la réussite scolaire. {{p4_e2}}, les notifications et les vidéos détournent constamment l’attention des jeunes, ce qui nuit à leur concentration. {{p4_e3}}, certains élèves passent plusieurs heures sur leur téléphone au lieu de consacrer du temps à leurs devoirs. {{p4_e4}}, un usage excessif peut entraîner une baisse de leurs résultats scolaires.',
+            masterTemplate: '{{p4_m1}}, ces plateformes risquent de compromettre la réussite scolaire. {{p4_m2}}, les notifications et les vidéos détournent constamment l’attention des jeunes, ce qui nuit à leur concentration. {{p4_m3}}, certains élèves passent plusieurs heures sur leur téléphone au lieu de consacrer du temps à leurs devoirs. {{p4_m4}}, un usage excessif peut entraîner une baisse de leurs résultats scolaires.',
+            blanks: {
+              p4_1: { ans: 'Ensuite', hint: '次に', levels: ['basic'] },
+              p4_2: { ans: 'De', hint: '事実として（前置詞）', levels: ['basic', 'grammar'] },
+              p4_3: { ans: 'Par', hint: '例えば（前置詞）', levels: ['basic'] },
+              p4_4: { ans: 'Ainsi', hint: 'このようにして・したがって', levels: ['basic', 'grammar'] },
+              p4_c1: { ans: 'Ensuite', hint: '次に', levels: ['chunk'] },
+              p4_c2: { ans: 'De fait', hint: '事実として', levels: ['chunk'] },
+              p4_c3: { ans: 'Par exemple', hint: '例えば', levels: ['chunk'] },
+              p4_c4: { ans: 'Ainsi', hint: 'このようにして', levels: ['chunk'] },
+              p4_e1: { ans: 'Ensuite', hint: '次に', levels: ['expert'] },
+              p4_e2: { ans: 'De fait', hint: '事実として', levels: ['expert'] },
+              p4_e3: { ans: 'Par exemple', hint: '例えば', levels: ['expert'] },
+              p4_e4: { ans: 'Ainsi', hint: 'このようにして', levels: ['expert'] },
+              p4_m1: { ans: 'Ensuite', hint: '第4段落・1文目', levels: ['master'] },
+              p4_m2: { ans: 'De fait', hint: '第4段落・2文目', levels: ['master'] },
+              p4_m3: { ans: 'Par exemple', hint: '第4段落・3文目', levels: ['master'] },
+              p4_m4: { ans: 'Ainsi', hint: '第4段落・4文目', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p5',
+            ja: 'さらに、SNSは若者をネットいじめにさらす可能性があります。公然の侮辱や辱めが深刻な心理的影響を及ぼし得ることを強調しておくべきです。オンライン上で繰り返されるからかいの被害に遭った十代の若者の場合を取り上げてみましょう。その結果、彼は自信を失い、徐々に孤立していく恐れがあります。',
+            template: '{{p5_1}}, les réseaux sociaux peuvent exposer les jeunes au cyberharcèlement. Il {{p5_2}} de {{p5_3}} que les insultes et les humiliations publiques peuvent avoir de graves conséquences psychologiques. {{p5_4}} le cas {{p5_5}} un adolescent victime de moqueries répétées en ligne. {{p5_6}} conséquent, il risque de perdre confiance en lui et de s’isoler progressivement.',
+            chunkTemplate: '{{p5_c1}}, les réseaux sociaux peuvent exposer les jeunes au cyberharcèlement. {{p5_c2}} de souligner {{p5_c3}} les insultes et les humiliations publiques peuvent avoir de graves conséquences psychologiques. {{p5_c4}} le cas d’un adolescent victime de moqueries répétées en ligne. {{p5_c5}}, il risque de perdre confiance en lui et de s’isoler progressivement.',
+            expertTemplate: '{{p5_e1}}, les réseaux sociaux peuvent exposer les jeunes au cyberharcèlement. {{p5_e2}} les insultes et les humiliations publiques peuvent avoir de graves conséquences psychologiques. {{p5_e3}} un adolescent victime de moqueries répétées en ligne. {{p5_e4}}, il risque de perdre confiance en lui et de s’isoler progressivement.',
+            masterTemplate: '{{p5_m1}}, les réseaux sociaux peuvent exposer les jeunes au cyberharcèlement. {{p5_m2}} les insultes et les humiliations publiques peuvent avoir de graves conséquences psychologiques. {{p5_m3}} un adolescent victime de moqueries répétées en ligne. {{p5_m4}}, il risque de perdre confiance en lui et de s’isoler progressivement.',
+            blanks: {
+              p5_1: { ans: 'En outre', hint: 'さらに・その上', levels: ['basic'] },
+              p5_2: { ans: 'convient', hint: '〜するのが適切だ・〜すべきだ（非人称動詞）', levels: ['basic'] },
+              p5_3: { ans: 'souligner', hint: '強調する（不定詞）', levels: ['basic'] },
+              p5_4: { ans: 'Prenons', hint: '〜を取り上げよう（1人称複数・命令形）', levels: ['basic', 'grammar'] },
+              p5_5: { ans: 'd’', hint: '母音の前でエリジオンする前置詞', levels: ['grammar'] },
+              p5_6: { ans: 'Par', hint: 'その結果・したがって（前置詞）', levels: ['basic', 'grammar'] },
+              p5_c1: { ans: 'En outre', hint: 'さらに', levels: ['chunk'] },
+              p5_c2: { ans: 'Il convient', hint: '〜するのが適切だ', levels: ['chunk'] },
+              p5_c3: { ans: 'que', hint: '接続詞（〜ということを）', levels: ['chunk'] },
+              p5_c4: { ans: 'Prenons', hint: '〜を取り上げよう', levels: ['chunk'] },
+              p5_c5: { ans: 'Par conséquent', hint: 'その結果', levels: ['chunk'] },
+              p5_e1: { ans: 'En outre', hint: 'さらに・その上', levels: ['expert'] },
+              p5_e2: { ans: 'Il convient de souligner que', hint: '〜ということを強調しておくべきだ', levels: ['expert'] },
+              p5_e3: { ans: 'Prenons le cas d’', hint: '〜の場合を取り上げてみよう（エリジオン形）', levels: ['expert'] },
+              p5_e4: { ans: 'Par conséquent', hint: 'その結果・したがって', levels: ['expert'] },
+              p5_m1: { ans: 'En outre', hint: '第5段落・1文目', levels: ['master'] },
+              p5_m2: { ans: 'Il convient de souligner que', hint: '第5段落・2文目', levels: ['master'] },
+              p5_m3: { ans: 'Prenons le cas d’', hint: '第5段落・3文目（後ろが un のためエリジオン）', levels: ['master'] },
+              p5_m4: { ans: 'Par conséquent', hint: '第5段落・4文目', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p6',
+            ja: '結論として、たとえSNSにある程度の利点があるとしても、その悪影響は過小評価されるべきではないと確信しております。したがって、若者にこうしたリスクを啓発し、これらのプラットフォームをより責任ある形で利用するよう促すことが不可欠です。',
+            template: '{{p6_1}}, {{p6_2}} les réseaux sociaux présentent certains avantages, je {{p6_3}} {{p6_4}} que leurs effets négatifs ne doivent pas être sous-estimés. Il est {{p6_5}} essentiel {{p6_6}} sensibiliser les jeunes à ces risques et de les encourager à adopter une utilisation plus responsable de ces plateformes.',
+            chunkTemplate: '{{p6_c1}}, {{p6_c2}} les réseaux sociaux présentent certains avantages, {{p6_c3}} que leurs effets négatifs ne doivent pas être sous-estimés. {{p6_c4}} essentiel de sensibiliser les jeunes à ces risques et de les encourager à adopter une utilisation plus responsable de ces plateformes.',
+            expertTemplate: '{{p6_e1}}, les réseaux sociaux présentent certains avantages, {{p6_e2}} leurs effets négatifs ne doivent pas être sous-estimés. {{p6_e3}} sensibiliser les jeunes à ces risques et de les encourager à adopter une utilisation plus responsable de ces plateformes.',
+            masterTemplate: '{{p6_m1}} les réseaux sociaux présentent certains avantages, {{p6_m2}} leurs effets négatifs ne doivent pas être sous-estimés. {{p6_m3}} sensibiliser les jeunes à ces risques et de les encourager à adopter une utilisation plus responsable de ces plateformes.',
+            blanks: {
+              p6_1: { ans: 'Pour conclure', hint: '結論として', levels: ['basic'] },
+              p6_2: { ans: 'même si', hint: 'たとえ〜であっても（譲歩）', levels: ['basic', 'grammar'] },
+              p6_3: { ans: 'reste', hint: '〜のままである（状態維持の動詞）', levels: ['grammar'] },
+              p6_4: { ans: 'convaincue', hint: '確信している（女性単数形）', levels: ['basic', 'grammar'] },
+              p6_5: { ans: 'donc', hint: 'したがって', levels: ['basic'] },
+              p6_6: { ans: 'de', hint: '非人称構文で不定詞を導く前置詞', levels: ['grammar'] },
+              p6_c1: { ans: 'Pour conclure', hint: '結論として', levels: ['chunk'] },
+              p6_c2: { ans: 'même si', hint: 'たとえ〜でも', levels: ['chunk'] },
+              p6_c3: { ans: 'je reste convaincue', hint: '私は確信している（女性形）', levels: ['chunk'] },
+              p6_c4: { ans: 'Il est donc', hint: 'したがって〜だ', levels: ['chunk'] },
+              p6_e1: { ans: 'Pour conclure, même si', hint: '結論として、たとえ〜としても', levels: ['expert'] },
+              p6_e2: { ans: 'je reste convaincue que', hint: '私は〜と確信している（女性形）', levels: ['expert'] },
+              p6_e3: { ans: 'Il est donc essentiel de', hint: 'したがって〜することが不可欠だ', levels: ['expert'] },
+              p6_m1: { ans: 'Pour conclure, même si', hint: '第6段落・1文目の前半', levels: ['master'] },
+              p6_m2: { ans: 'je reste convaincue que', hint: '第6段落・1文目の後半（女性形の一致に注意）', levels: ['master'] },
+              p6_m3: { ans: 'Il est donc essentiel de', hint: '第6段落・2文目', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p7',
+            ja: '他の読者の方々の中には、私とは異なる意見をお持ちの方もいらっしゃることは理解しております。それでもなお、この投書がこのテーマに関する議論をより豊かなものにすることを願っております。',
+            template: 'Je {{p7_1}} que d’autres lecteurs {{p7_2}} avoir un avis différent {{p7_3}}. {{p7_4}}, j’espère que cette lettre {{p7_5}} à enrichir le débat {{p7_6}} ce sujet.',
+            chunkTemplate: '{{p7_c1}} d’autres lecteurs {{p7_c2}} un avis différent {{p7_c3}}. {{p7_c4}}, j’espère {{p7_c5}} à enrichir {{p7_c6}} sur ce sujet.',
+            expertTemplate: '{{p7_e1}} un avis différent {{p7_e2}}. Néanmoins, {{p7_e3}} sur ce sujet.',
+            masterTemplate: '{{p7_m1}} {{p7_m2}}',
+            blanks: {
+              p7_1: { ans: 'comprends', hint: '理解している（直説法現在）', levels: ['basic'] },
+              p7_2: { ans: 'puissent', hint: '〜し得る（接続法現在・3人称複数）', levels: ['basic', 'grammar'] },
+              p7_3: { ans: 'du mien', hint: '私の意見とは（縮約＋所有代名詞）', levels: ['grammar'] },
+              p7_4: { ans: 'Néanmoins', hint: 'それでもなお', levels: ['basic', 'grammar'] },
+              p7_5: { ans: 'contribuera', hint: '貢献するだろう（単純未来）', levels: ['basic'] },
+              p7_6: { ans: 'sur', hint: '〜に関する（前置詞）', levels: ['grammar'] },
+              p7_c1: { ans: 'Je comprends que', hint: '〜と理解している', levels: ['chunk'] },
+              p7_c2: { ans: 'puissent avoir', hint: '〜を持ち得る（接続法）', levels: ['chunk'] },
+              p7_c3: { ans: 'du mien', hint: '私の意見とは', levels: ['chunk'] },
+              p7_c4: { ans: 'Néanmoins', hint: 'それでもなお', levels: ['chunk'] },
+              p7_c5: { ans: 'que cette lettre contribuera', hint: 'この手紙が〜に貢献すると', levels: ['chunk'] },
+              p7_c6: { ans: 'le débat', hint: '議論を', levels: ['chunk'] },
+              p7_e1: { ans: 'Je comprends que d’autres lecteurs puissent avoir', hint: '他の読者が〜を持ち得ることは理解している', levels: ['expert'] },
+              p7_e2: { ans: 'du mien', hint: '私の意見とは（異なる）', levels: ['expert'] },
+              p7_e3: { ans: 'j’espère que cette lettre contribuera à enrichir le débat', hint: 'この投書が議論を豊かにすることに貢献するよう願っている', levels: ['expert'] },
+              p7_m1: { ans: 'Je comprends que d’autres lecteurs puissent avoir un avis différent du mien.', hint: '第7段落・1文目', levels: ['master'], fullWidth: true },
+              p7_m2: { ans: 'Néanmoins, j’espère que cette lettre contribuera à enrichir le débat sur ce sujet.', hint: '第7段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p8',
+            ja: '敬具 ／ あなたの熱心な読者より、サラ・マルタン',
+            template: '{{p8_1}},<br>{{p8_2}}, {{p8_3}}',
+            chunkTemplate: '{{p8_c1}},<br>{{p8_c2}}, {{p8_c3}}',
+            expertTemplate: '{{p8_e1}},<br>{{p8_e2}}',
+            masterTemplate: '{{p8_m1}}<br>{{p8_m2}}',
+            blanks: {
+              p8_1: { ans: 'Salutations distinguées', hint: '敬具（結びの挨拶）', levels: ['basic'] },
+              p8_2: { ans: 'Votre fidèle lectrice', hint: 'あなたの熱心な読者より（女性形）', levels: ['basic', 'grammar'] },
+              p8_3: { ans: 'Sara Martin', hint: '署名（女性の名前＋苗字）', levels: ['basic'] },
+              p8_c1: { ans: 'Salutations distinguées', hint: '敬具', levels: ['chunk'] },
+              p8_c2: { ans: 'Votre fidèle lectrice', hint: 'あなたの熱心な読者より（女性形）', levels: ['chunk'] },
+              p8_c3: { ans: 'Sara Martin', hint: '署名（女性の名前＋苗字）', levels: ['chunk'] },
+              p8_e1: { ans: 'Salutations distinguées', hint: '敬具', levels: ['expert'] },
+              p8_e2: { ans: 'Votre fidèle lectrice, Sara Martin', hint: 'あなたの熱心な読者より、サラ・マルタン', levels: ['expert'] },
+              p8_m1: { ans: 'Salutations distinguées,', hint: '結びの挨拶（敬具、）', levels: ['master'], fullWidth: true },
+              p8_m2: { ans: 'Votre fidèle lectrice, Sara Martin', hint: '署名（あなたの熱心な読者より、サラ・マルタン）', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      },
+      benefits: {
+        label: 'TEF Part B：利点・メリット重視版',
+        badge: '現在：つながり・学び・キャリア機会の利点を論じる版',
+        paragraphs: [
+          {
+            id: 'p0',
+            ja: '編集長殿',
+            template: '{{p0_1}} le {{p0_2}},',
+            chunkTemplate: '{{p0_c1}} {{p0_c2}},',
+            expertTemplate: '{{p0_e1}},',
+            masterTemplate: '{{p0_m1}}',
+            blanks: {
+              p0_1: { ans: 'Monsieur', hint: '敬称（男性）', levels: [] },
+              p0_2: { ans: 'rédacteur en chef', hint: '編集長', levels: ['basic', 'grammar'] },
+              p0_c1: { ans: 'Monsieur le', hint: '敬称＋定冠詞', levels: ['chunk'] },
+              p0_c2: { ans: 'rédacteur en chef', hint: '編集長', levels: ['chunk'] },
+              p0_e1: { ans: 'Monsieur le rédacteur en chef', hint: '編集長殿', levels: ['expert'] },
+              p0_m1: { ans: 'Monsieur le rédacteur en chef,', hint: '宛名（編集長殿、）', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p1',
+            ja: '最近貴紙に掲載された、若者に対するSNSの影響の問題を取り上げた記事を受けまして、いくつかの考察をお伝えすることで議論を深めたいと存じます。',
+            template: '{{p1_1}} votre article {{p1_2}} récemment dans votre journal, dans {{p1_3}} vous {{p1_4}} la question de l’influence des réseaux sociaux sur les jeunes, je {{p1_5}} alimenter le débat {{p1_6}} vous {{p1_7}} part {{p1_8}} quelques réflexions.',
+            chunkTemplate: '{{p1_c1}} votre article {{p1_c2}} dans votre journal, {{p1_c3}} vous abordiez {{p1_c4}} de l’influence des réseaux sociaux sur les jeunes, {{p1_c5}} alimenter le débat {{p1_c6}} part {{p1_c7}}.',
+            expertTemplate: '{{p1_e1}} dans votre journal, {{p1_e2}} de l’influence des réseaux sociaux sur les jeunes, {{p1_e3}} {{p1_e4}}.',
+            masterTemplate: '{{p1_m1}} l’influence des réseaux sociaux sur les jeunes, {{p1_m2}}',
+            blanks: {
+              p1_1: { ans: 'Suite à', hint: '〜を受けて（文頭の前置詞句）', levels: ['basic', 'grammar'] },
+              p1_2: { ans: 'paru', hint: '掲載された（過去分詞）', levels: ['grammar'] },
+              p1_3: { ans: 'lequel', hint: '関係代名詞（男性単数の先行詞を受ける）', levels: ['grammar'] },
+              p1_4: { ans: 'abordiez', hint: '取り上げていた（半過去）', levels: ['basic'] },
+              p1_5: { ans: 'souhaiterais', hint: '〜したいのですが（条件法現在）', levels: ['basic'] },
+              p1_6: { ans: 'en', hint: '〜することで（ジェロンディフの前置詞）', levels: ['grammar'] },
+              p1_7: { ans: 'faisant', hint: '伝える（現在分詞）', levels: ['basic', 'grammar'] },
+              p1_8: { ans: 'de', hint: '〜を伝える（前置詞）', levels: ['grammar'] },
+              p1_c1: { ans: 'Suite à', hint: '〜を受けて', levels: ['chunk'] },
+              p1_c2: { ans: 'paru récemment', hint: '最近掲載された', levels: ['chunk'] },
+              p1_c3: { ans: 'dans lequel', hint: 'その中で', levels: ['chunk'] },
+              p1_c4: { ans: 'la question', hint: '〜の問題を', levels: ['chunk'] },
+              p1_c5: { ans: 'je souhaiterais', hint: '私は〜したいと存じます', levels: ['chunk'] },
+              p1_c6: { ans: 'en vous faisant', hint: 'あなたに〜することで', levels: ['chunk'] },
+              p1_c7: { ans: 'de quelques réflexions', hint: 'いくつかの考察を', levels: ['chunk'] },
+              p1_e1: { ans: 'Suite à votre article paru récemment', hint: '最近掲載されたあなたの記事を受けて', levels: ['expert'] },
+              p1_e2: { ans: 'dans lequel vous abordiez la question', hint: 'その中であなたは〜の問題を取り上げていた', levels: ['expert'] },
+              p1_e3: { ans: 'je souhaiterais alimenter le débat', hint: '私は議論を深めたいと存じます', levels: ['expert'] },
+              p1_e4: { ans: 'en vous faisant part de quelques réflexions', hint: 'いくつかの考察をお伝えすることで', levels: ['expert'] },
+              p1_m1: { ans: 'Suite à votre article paru récemment dans votre journal, dans lequel vous abordiez la question de', hint: '第1段落・前半（テーマの前まで）', levels: ['master'], fullWidth: true },
+              p1_m2: { ans: 'je souhaiterais alimenter le débat en vous faisant part de quelques réflexions.', hint: '第1段落・後半（テーマの後ろ）', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '確かに、SNSの過度な利用は悪影響を及ぼす可能性があります。しかしながら、私はそれらには軽視すべきではない多くの利点もあると考えています。',
+            template: '{{p2_1}}, une utilisation excessive des réseaux sociaux peut avoir des conséquences négatives. {{p2_2}}, je {{p2_3}} qu’ils présentent également plusieurs avantages qu’il ne faut pas {{p2_4}}.',
+            chunkTemplate: '{{p2_c1}}, une utilisation excessive des réseaux sociaux peut avoir des conséquences négatives. {{p2_c2}}, je pense {{p2_c3}} plusieurs avantages {{p2_c4}} négliger.',
+            expertTemplate: '{{p2_e1}}, une utilisation excessive des réseaux sociaux peut avoir des conséquences négatives. {{p2_e2}} plusieurs avantages qu’il ne faut pas négliger.',
+            masterTemplate: '{{p2_m1}}, une utilisation excessive des réseaux sociaux peut avoir des conséquences négatives. {{p2_m2}}',
+            blanks: {
+              p2_1: { ans: 'Certes', hint: '確かに（譲歩）', levels: ['basic'] },
+              p2_2: { ans: 'Toutefois', hint: 'しかしながら（逆接）', levels: ['basic', 'grammar'] },
+              p2_3: { ans: 'pense', hint: '思う（1人称単数・現在）', levels: ['basic'] },
+              p2_4: { ans: 'négliger', hint: '軽視する（不定詞）', levels: ['basic', 'grammar'] },
+              p2_c1: { ans: 'Certes', hint: '確かに', levels: ['chunk'] },
+              p2_c2: { ans: 'Toutefois', hint: 'しかしながら', levels: ['chunk'] },
+              p2_c3: { ans: 'qu’ils présentent également', hint: 'それらが〜も備えていると', levels: ['chunk'] },
+              p2_c4: { ans: 'qu’il ne faut pas', hint: '〜すべきではない（関係節＋非人称表現）', levels: ['chunk'] },
+              p2_e1: { ans: 'Certes', hint: '確かに', levels: ['expert'] },
+              p2_e2: { ans: 'Toutefois, je pense qu’ils présentent également', hint: 'しかしながら、私はそれらが〜も備えていると思う', levels: ['expert'] },
+              p2_m1: { ans: 'Certes', hint: '第2段落・1文目の冒頭（譲歩）', levels: ['master'] },
+              p2_m2: { ans: 'Toutefois, je pense qu’ils présentent également plusieurs avantages qu’il ne faut pas négliger.', hint: '第2段落・2文目すべて（逆接＋主張）', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: 'まず第一に、SNSはコミュニケーションを大幅に円滑にします。実際、それらは若者が遠く離れていても友人や家族と連絡を取り続けることを可能にします。一例として、海外へ留学する学生たちはビデオ通話のおかげで身近な人たちと定期的に連絡を取り合えます。このことは、こうしたプラットフォームが社会的つながりを維持することに貢献していることをよく示しています。',
+            template: '{{p3_1}}, les réseaux sociaux facilitent considérablement la communication. {{p3_2}}, ils permettent aux jeunes de rester en contact avec leurs amis et leur famille, même à distance. {{p3_3}} d’exemple, les étudiants qui partent à l’étranger peuvent communiquer régulièrement avec leurs proches grâce aux appels vidéo. {{p3_4}} montre {{p3_5}} que ces plateformes contribuent à maintenir les liens sociaux.',
+            chunkTemplate: '{{p3_c1}}, les réseaux sociaux facilitent considérablement la communication. {{p3_c2}}, ils permettent aux jeunes de rester en contact avec leurs amis et leur famille, même à distance. {{p3_c3}}, les étudiants qui partent à l’étranger peuvent communiquer régulièrement avec leurs proches grâce aux appels vidéo. {{p3_c4}} bien que ces plateformes contribuent à maintenir les liens sociaux.',
+            expertTemplate: '{{p3_e1}}, les réseaux sociaux facilitent considérablement la communication. {{p3_e2}}, ils permettent aux jeunes de rester en contact avec leurs amis et leur famille, même à distance. {{p3_e3}}, les étudiants qui partent à l’étranger peuvent communiquer régulièrement avec leurs proches grâce aux appels vidéo. {{p3_e4}} ces plateformes contribuent à maintenir les liens sociaux.',
+            masterTemplate: '{{p3_m1}}, les réseaux sociaux facilitent considérablement la communication. {{p3_m2}}, ils permettent aux jeunes de rester en contact avec leurs amis et leur famille, même à distance. {{p3_m3}}, les étudiants qui partent à l’étranger peuvent communiquer régulièrement avec leurs proches grâce aux appels vidéo. {{p3_m4}} ces plateformes contribuent à maintenir les liens sociaux.',
+            blanks: {
+              p3_1: { ans: 'Tout d’abord', hint: 'まず第一に', levels: ['basic'] },
+              p3_2: { ans: 'En effet', hint: '実際（理由・説明の導入）', levels: ['basic'] },
+              p3_3: { ans: 'À titre', hint: '一例として（前半の2語）', levels: ['basic', 'grammar'] },
+              p3_4: { ans: 'Cela', hint: 'このことは（指示代名詞）', levels: ['grammar'] },
+              p3_5: { ans: 'bien', hint: '〜をよく示している（強調の副詞）', levels: ['grammar'] },
+              p3_c1: { ans: 'Tout d’abord', hint: 'まず第一に', levels: ['chunk'] },
+              p3_c2: { ans: 'En effet', hint: '実際', levels: ['chunk'] },
+              p3_c3: { ans: 'À titre d’exemple', hint: '一例として', levels: ['chunk'] },
+              p3_c4: { ans: 'Cela montre', hint: 'このことは示している', levels: ['chunk'] },
+              p3_e1: { ans: 'Tout d’abord', hint: 'まず第一に', levels: ['expert'] },
+              p3_e2: { ans: 'En effet', hint: '実際', levels: ['expert'] },
+              p3_e3: { ans: 'À titre d’exemple', hint: '一例として', levels: ['expert'] },
+              p3_e4: { ans: 'Cela montre bien que', hint: 'このことは〜ということをよく示している', levels: ['expert'] },
+              p3_m1: { ans: 'Tout d’abord', hint: '第3段落・1文目', levels: ['master'] },
+              p3_m2: { ans: 'En effet', hint: '第3段落・2文目', levels: ['master'] },
+              p3_m3: { ans: 'À titre d’exemple', hint: '第3段落・3文目', levels: ['master'] },
+              p3_m4: { ans: 'Cela montre bien que', hint: '第3段落・4文目', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p4',
+            ja: '次に、これらのプラットフォームは情報と知識の重要な源となります。事実として、それらは若者が教育コンテンツに容易にアクセスし、一般教養を身につけることを可能にします。例えば、ある種の動画によって外国語を学んだり国際ニュースをよりよく理解したりできます。このようにして、SNSは彼らの学びと世界への視野を広げることができます。',
+            template: '{{p4_1}}, ces plateformes constituent une source importante d’informations et de connaissances. {{p4_2}} fait, elles permettent aux jeunes d’accéder facilement à des contenus éducatifs et de développer leur culture générale. {{p4_3}} exemple, certaines vidéos leur permettent d’apprendre des langues étrangères ou de mieux comprendre l’actualité internationale. {{p4_4}}, les réseaux sociaux peuvent favoriser leur apprentissage et leur ouverture sur le monde.',
+            chunkTemplate: '{{p4_c1}}, ces plateformes constituent une source importante d’informations et de connaissances. {{p4_c2}}, elles permettent aux jeunes d’accéder facilement à des contenus éducatifs et de développer leur culture générale. {{p4_c3}}, certaines vidéos leur permettent d’apprendre des langues étrangères ou de mieux comprendre l’actualité internationale. {{p4_c4}}, les réseaux sociaux peuvent favoriser leur apprentissage et leur ouverture sur le monde.',
+            expertTemplate: '{{p4_e1}}, ces plateformes constituent une source importante d’informations et de connaissances. {{p4_e2}}, elles permettent aux jeunes d’accéder facilement à des contenus éducatifs et de développer leur culture générale. {{p4_e3}}, certaines vidéos leur permettent d’apprendre des langues étrangères ou de mieux comprendre l’actualité internationale. {{p4_e4}}, les réseaux sociaux peuvent favoriser leur apprentissage et leur ouverture sur le monde.',
+            masterTemplate: '{{p4_m1}}, ces plateformes constituent une source importante d’informations et de connaissances. {{p4_m2}}, elles permettent aux jeunes d’accéder facilement à des contenus éducatifs et de développer leur culture générale. {{p4_m3}}, certaines vidéos leur permettent d’apprendre des langues étrangères ou de mieux comprendre l’actualité internationale. {{p4_m4}}, les réseaux sociaux peuvent favoriser leur apprentissage et leur ouverture sur le monde.',
+            blanks: {
+              p4_1: { ans: 'Ensuite', hint: '次に', levels: ['basic'] },
+              p4_2: { ans: 'De', hint: '事実として（前置詞）', levels: ['basic', 'grammar'] },
+              p4_3: { ans: 'Par', hint: '例えば（前置詞）', levels: ['basic'] },
+              p4_4: { ans: 'Ainsi', hint: 'このようにして・したがって', levels: ['basic', 'grammar'] },
+              p4_c1: { ans: 'Ensuite', hint: '次に', levels: ['chunk'] },
+              p4_c2: { ans: 'De fait', hint: '事実として', levels: ['chunk'] },
+              p4_c3: { ans: 'Par exemple', hint: '例えば', levels: ['chunk'] },
+              p4_c4: { ans: 'Ainsi', hint: 'このようにして', levels: ['chunk'] },
+              p4_e1: { ans: 'Ensuite', hint: '次に', levels: ['expert'] },
+              p4_e2: { ans: 'De fait', hint: '事実として', levels: ['expert'] },
+              p4_e3: { ans: 'Par exemple', hint: '例えば', levels: ['expert'] },
+              p4_e4: { ans: 'Ainsi', hint: 'このようにして', levels: ['expert'] },
+              p4_m1: { ans: 'Ensuite', hint: '第4段落・1文目', levels: ['master'] },
+              p4_m2: { ans: 'De fait', hint: '第4段落・2文目', levels: ['master'] },
+              p4_m3: { ans: 'Par exemple', hint: '第4段落・3文目', levels: ['master'] },
+              p4_m4: { ans: 'Ainsi', hint: '第4段落・4文目', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p5',
+            ja: 'さらに、SNSは仕事における新たな可能性をもたらします。それらが若者に自分のスキルを示し、プロフェッショナルな人脈を広げることを可能にする点を強調しておくべきです。採用担当者と連絡を取るためにLinkedInを利用する学生の場合を取り上げてみましょう。その結果、こうしたプラットフォームは労働市場への参入を容易にすることができます。',
+            template: '{{p5_1}}, les réseaux sociaux offrent de nouvelles possibilités professionnelles. Il {{p5_2}} de {{p5_3}} qu’ils permettent aux jeunes de présenter leurs compétences et de développer leur réseau professionnel. {{p5_4}} le cas {{p5_5}} un étudiant qui utilise LinkedIn pour entrer en contact avec des recruteurs. {{p5_6}} conséquent, ces plateformes peuvent faciliter leur insertion sur le marché du travail.',
+            chunkTemplate: '{{p5_c1}}, les réseaux sociaux offrent de nouvelles possibilités professionnelles. {{p5_c2}} de souligner {{p5_c3}} qu’ils permettent aux jeunes de présenter leurs compétences et de développer leur réseau professionnel. {{p5_c4}} le cas d’un étudiant qui utilise LinkedIn pour entrer en contact avec des recruteurs. {{p5_c5}}, ces plateformes peuvent faciliter leur insertion sur le marché du travail.',
+            expertTemplate: '{{p5_e1}}, les réseaux sociaux offrent de nouvelles possibilités professionnelles. {{p5_e2}} qu’ils permettent aux jeunes de présenter leurs compétences et de développer leur réseau professionnel. {{p5_e3}} un étudiant qui utilise LinkedIn pour entrer en contact avec des recruteurs. {{p5_e4}}, ces plateformes peuvent faciliter leur insertion sur le marché du travail.',
+            masterTemplate: '{{p5_m1}}, les réseaux sociaux offrent de nouvelles possibilités professionnelles. {{p5_m2}} qu’ils permettent aux jeunes de présenter leurs compétences et de développer leur réseau professionnel. {{p5_m3}} un étudiant qui utilise LinkedIn pour entrer en contact avec des recruteurs. {{p5_m4}}, ces plateformes peuvent faciliter leur insertion sur le marché du travail.',
+            blanks: {
+              p5_1: { ans: 'En outre', hint: 'さらに・その上', levels: ['basic'] },
+              p5_2: { ans: 'convient', hint: '〜するのが適切だ・〜すべきだ（非人称動詞）', levels: ['basic'] },
+              p5_3: { ans: 'souligner', hint: '強調する（不定詞）', levels: ['basic'] },
+              p5_4: { ans: 'Prenons', hint: '〜を取り上げよう（1人称複数・命令形）', levels: ['basic', 'grammar'] },
+              p5_5: { ans: 'd’', hint: '母音の前でエリジオンする前置詞', levels: ['grammar'] },
+              p5_6: { ans: 'Par', hint: 'その結果・したがって（前置詞）', levels: ['basic', 'grammar'] },
+              p5_c1: { ans: 'En outre', hint: 'さらに', levels: ['chunk'] },
+              p5_c2: { ans: 'Il convient', hint: '〜するのが適切だ', levels: ['chunk'] },
+              p5_c3: { ans: 'que', hint: '接続詞（〜ということを）', levels: ['chunk'] },
+              p5_c4: { ans: 'Prenons', hint: '〜を取り上げよう', levels: ['chunk'] },
+              p5_c5: { ans: 'Par conséquent', hint: 'その結果', levels: ['chunk'] },
+              p5_e1: { ans: 'En outre', hint: 'さらに・その上', levels: ['expert'] },
+              p5_e2: { ans: 'Il convient de souligner', hint: '〜ということを強調しておくべきだ', levels: ['expert'] },
+              p5_e3: { ans: 'Prenons le cas d’', hint: '〜の場合を取り上げてみよう（エリジオン形）', levels: ['expert'] },
+              p5_e4: { ans: 'Par conséquent', hint: 'その結果・したがって', levels: ['expert'] },
+              p5_m1: { ans: 'En outre', hint: '第5段落・1文目', levels: ['master'] },
+              p5_m2: { ans: 'Il convient de souligner', hint: '第5段落・2文目', levels: ['master'] },
+              p5_m3: { ans: 'Prenons le cas d’', hint: '第5段落・3文目（後ろが un のためエリジオン）', levels: ['master'] },
+              p5_m4: { ans: 'Par conséquent', hint: '第5段落・4文目', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p6',
+            ja: '結論として、たとえSNSにある一定のリスクが伴うとしても、その利点は非常に大きいと確信しております。したがって、禁止しようとするよりもむしろ、責任ある使い方を若者に教えることが不可欠です。',
+            template: '{{p6_1}}, {{p6_2}} les réseaux sociaux comportent certains risques, je {{p6_3}} {{p6_4}} que leurs avantages sont considérables. Il est {{p6_5}} essentiel {{p6_6}}’apprendre aux jeunes à les utiliser de manière responsable plutôt que de chercher à les interdire.',
+            chunkTemplate: '{{p6_c1}}, {{p6_c2}} les réseaux sociaux comportent certains risques, {{p6_c3}} que leurs avantages sont considérables. {{p6_c4}} essentiel d’apprendre aux jeunes à les utiliser de manière responsable plutôt que de chercher à les interdire.',
+            expertTemplate: '{{p6_e1}}, les réseaux sociaux comportent certains risques, {{p6_e2}} leurs avantages sont considérables. {{p6_e3}}’apprendre aux jeunes à les utiliser de manière responsable plutôt que de chercher à les interdire.',
+            masterTemplate: '{{p6_m1}} les réseaux sociaux comportent certains risques, {{p6_m2}} leurs avantages sont considérables. {{p6_m3}}’apprendre aux jeunes à les utiliser de manière responsable plutôt que de chercher à les interdire.',
+            blanks: {
+              p6_1: { ans: 'Pour conclure', hint: '結論として', levels: ['basic'] },
+              p6_2: { ans: 'même si', hint: 'たとえ〜であっても（譲歩）', levels: ['basic', 'grammar'] },
+              p6_3: { ans: 'reste', hint: '〜のままである（状態維持の動詞）', levels: ['grammar'] },
+              p6_4: { ans: 'convaincue', hint: '確信している（女性単数形）', levels: ['basic', 'grammar'] },
+              p6_5: { ans: 'donc', hint: 'したがって', levels: ['basic'] },
+              p6_6: { ans: 'de', hint: '非人称構文で不定詞を導く前置詞（後ろが母音のため d’ になる）', levels: ['grammar'] },
+              p6_c1: { ans: 'Pour conclure', hint: '結論として', levels: ['chunk'] },
+              p6_c2: { ans: 'même si', hint: 'たとえ〜でも', levels: ['chunk'] },
+              p6_c3: { ans: 'je reste convaincue', hint: '私は確信している（女性形）', levels: ['chunk'] },
+              p6_c4: { ans: 'Il est donc', hint: 'したがって〜だ', levels: ['chunk'] },
+              p6_e1: { ans: 'Pour conclure, même si', hint: '結論として、たとえ〜としても', levels: ['expert'] },
+              p6_e2: { ans: 'je reste convaincue que', hint: '私は〜と確信している（女性形）', levels: ['expert'] },
+              p6_e3: { ans: 'Il est donc essentiel d', hint: 'したがって〜することが不可欠だ（後ろに ’apprendre が続く）', levels: ['expert'] },
+              p6_m1: { ans: 'Pour conclure, même si', hint: '第6段落・1文目の前半', levels: ['master'] },
+              p6_m2: { ans: 'je reste convaincue que', hint: '第6段落・1文目の後半（女性形の一致に注意）', levels: ['master'] },
+              p6_m3: { ans: 'Il est donc essentiel d', hint: '第6段落・2文目の冒頭（後ろに ’apprendre が続く）', levels: ['master'] }
+            }
+          },
+          {
+            id: 'p7',
+            ja: '他の読者の方々の中には、私とは異なる意見をお持ちの方もいらっしゃることは理解しております。それでもなお、この投書がこのテーマに関する議論をより豊かなものにすることを願っております。',
+            template: 'Je {{p7_1}} que d’autres lecteurs {{p7_2}} avoir un avis différent {{p7_3}}. {{p7_4}}, j’espère que cette lettre {{p7_5}} à enrichir le débat {{p7_6}} ce sujet.',
+            chunkTemplate: '{{p7_c1}} d’autres lecteurs {{p7_c2}} un avis différent {{p7_c3}}. {{p7_c4}}, j’espère {{p7_c5}} à enrichir {{p7_c6}} sur ce sujet.',
+            expertTemplate: '{{p7_e1}} un avis différent {{p7_e2}}. Néanmoins, {{p7_e3}} sur ce sujet.',
+            masterTemplate: '{{p7_m1}} {{p7_m2}}',
+            blanks: {
+              p7_1: { ans: 'comprends', hint: '理解している（直説法現在）', levels: ['basic'] },
+              p7_2: { ans: 'puissent', hint: '〜し得る（接続法現在・3人称複数）', levels: ['basic', 'grammar'] },
+              p7_3: { ans: 'du mien', hint: '私の意見とは（縮約＋所有代名詞）', levels: ['grammar'] },
+              p7_4: { ans: 'Néanmoins', hint: 'それでもなお', levels: ['basic', 'grammar'] },
+              p7_5: { ans: 'contribuera', hint: '貢献するだろう（単純未来）', levels: ['basic'] },
+              p7_6: { ans: 'sur', hint: '〜に関する（前置詞）', levels: ['grammar'] },
+              p7_c1: { ans: 'Je comprends que', hint: '〜と理解している', levels: ['chunk'] },
+              p7_c2: { ans: 'puissent avoir', hint: '〜を持ち得る（接続法）', levels: ['chunk'] },
+              p7_c3: { ans: 'du mien', hint: '私の意見とは', levels: ['chunk'] },
+              p7_c4: { ans: 'Néanmoins', hint: 'それでもなお', levels: ['chunk'] },
+              p7_c5: { ans: 'que cette lettre contribuera', hint: 'この手紙が〜に貢献すると', levels: ['chunk'] },
+              p7_c6: { ans: 'le débat', hint: '議論を', levels: ['chunk'] },
+              p7_e1: { ans: 'Je comprends que d’autres lecteurs puissent avoir', hint: '他の読者が〜を持ち得ることは理解している', levels: ['expert'] },
+              p7_e2: { ans: 'du mien', hint: '私の意見とは（異なる）', levels: ['expert'] },
+              p7_e3: { ans: 'j’espère que cette lettre contribuera à enrichir le débat', hint: 'この投書が議論を豊かにすることに貢献するよう願っている', levels: ['expert'] },
+              p7_m1: { ans: 'Je comprends que d’autres lecteurs puissent avoir un avis différent du mien.', hint: '第7段落・1文目', levels: ['master'], fullWidth: true },
+              p7_m2: { ans: 'Néanmoins, j’espère que cette lettre contribuera à enrichir le débat sur ce sujet.', hint: '第7段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p8',
+            ja: '敬具 ／ あなたの熱心な読者より、サラ・マルタン',
+            template: '{{p8_1}},<br>{{p8_2}}, {{p8_3}}',
+            chunkTemplate: '{{p8_c1}},<br>{{p8_c2}}, {{p8_c3}}',
+            expertTemplate: '{{p8_e1}},<br>{{p8_e2}}',
+            masterTemplate: '{{p8_m1}}<br>{{p8_m2}}',
+            blanks: {
+              p8_1: { ans: 'Salutations distinguées', hint: '敬具（結びの挨拶）', levels: ['basic'] },
+              p8_2: { ans: 'Votre fidèle lectrice', hint: 'あなたの熱心な読者より（女性形）', levels: ['basic', 'grammar'] },
+              p8_3: { ans: 'Sara Martin', hint: '署名（女性の名前＋苗字）', levels: ['basic'] },
+              p8_c1: { ans: 'Salutations distinguées', hint: '敬具', levels: ['chunk'] },
+              p8_c2: { ans: 'Votre fidèle lectrice', hint: 'あなたの熱心な読者より（女性形）', levels: ['chunk'] },
+              p8_c3: { ans: 'Sara Martin', hint: '署名（女性の名前＋苗字）', levels: ['chunk'] },
+              p8_e1: { ans: 'Salutations distinguées', hint: '敬具', levels: ['expert'] },
+              p8_e2: { ans: 'Votre fidèle lectrice, Sara Martin', hint: 'あなたの熱心な読者より、サラ・マルタン', levels: ['expert'] },
+              p8_m1: { ans: 'Salutations distinguées,', hint: '結びの挨拶（敬具、）', levels: ['master'], fullWidth: true },
+              p8_m2: { ans: 'Votre fidèle lectrice, Sara Martin', hint: '署名（あなたの熱心な読者より、サラ・マルタン）', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      },
+      tef1: {
+        label: 'TEF Part A：思いがけない発見',
+        badge: '現在：TEF Writing Part A（記事の続き・発見→調査→判明→感謝）',
+        isStory: true,
+        promptTitle: '問題1：思いがけない発見（Découverte inattendue）— 記事の冒頭（リード文）',
+        promptHeadline: 'Un cadeau inattendu',
+        promptFr: 'Mardi matin, un facteur de Lyon a découvert une enveloppe contenant 5 000 euros devant la porte d’un immeuble. Ne sachant pas à qui elle appartenait, il a immédiatement contacté la police.',
+        promptJa: '火曜日の朝、リヨンの郵便配達員がアパートの玄関前で5,000ユーロが入った封筒を発見した。誰のものかわからなかったため、彼は直ちに警察に連絡した。',
+        paragraphs: [
+          {
+            id: 'p1',
+            ja: '実際、その封筒には持ち主を特定できる書類が一切入っていなかった。そのため警察官たちは、該当する人物を見つけ出すために捜査を開始した。',
+            template: '{{p1_1}}, l’enveloppe ne contenait aucun document {{p1_2}} d’{{p1_3}} son propriétaire. Les policiers ont {{p1_4}} ouvert une enquête {{p1_5}} de {{p1_6}} la personne {{p1_7}}.',
+            chunkTemplate: '{{p1_c1}}, l’enveloppe ne contenait aucun document {{p1_c2}} son propriétaire. Les policiers {{p1_c3}} une enquête {{p1_c4}} la personne {{p1_c5}}.',
+            expertTemplate: '{{p1_e1}}, l’enveloppe ne contenait aucun document {{p1_e2}}. Les policiers ont donc ouvert une enquête {{p1_e3}}.',
+            masterTemplate: '{{p1_m1}} {{p1_m2}}',
+            blanks: {
+              p1_1: { ans: 'En effet', hint: '実際（理由・説明の導入）', levels: ['basic'] },
+              p1_2: { ans: 'permettant', hint: '〜することを可能にする（現在分詞）', levels: ['basic', 'grammar'] },
+              p1_3: { ans: 'identifier', hint: '特定する・身元を確認する（不定詞）', levels: ['basic'] },
+              p1_4: { ans: 'donc', hint: 'したがって・そのため', levels: ['grammar'] },
+              p1_5: { ans: 'afin', hint: '〜するために（後ろに de が続く）', levels: ['basic', 'grammar'] },
+              p1_6: { ans: 'retrouver', hint: '見つけ出す（不定詞）', levels: ['basic'] },
+              p1_7: { ans: 'concernée', hint: '該当する・関係のある（女性単数一致）', levels: ['grammar'] },
+              p1_c1: { ans: 'En effet', hint: '実際', levels: ['chunk'] },
+              p1_c2: { ans: 'permettant d’identifier', hint: '〜を特定できる', levels: ['chunk'] },
+              p1_c3: { ans: 'ont donc ouvert', hint: 'したがって〜を開始した', levels: ['chunk'] },
+              p1_c4: { ans: 'afin de retrouver', hint: '〜を見つけ出すために', levels: ['chunk'] },
+              p1_c5: { ans: 'concernée', hint: '該当する（女性単数）', levels: ['chunk'] },
+              p1_e1: { ans: 'En effet', hint: '実際', levels: ['expert'] },
+              p1_e2: { ans: 'permettant d’identifier son propriétaire', hint: '持ち主を特定できる', levels: ['expert'] },
+              p1_e3: { ans: 'afin de retrouver la personne concernée', hint: '該当する人物を見つけ出すために', levels: ['expert'] },
+              p1_m1: { ans: 'En effet, l’enveloppe ne contenait aucun document permettant d’identifier son propriétaire.', hint: '第1段落・1文目', levels: ['master'], fullWidth: true },
+              p1_m2: { ans: 'Les policiers ont donc ouvert une enquête afin de retrouver la personne concernée.', hint: '第1段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '数時間の捜索の末、彼らはついに、この金額が最近自宅を売却したばかりの高齢女性の持ち物であることを突き止めた。当局から事情を聴かれた彼女は、帰宅途中にその封筒を落としてしまったと説明した。',
+            template: '{{p2_1}} plusieurs heures de {{p2_2}}, ils ont {{p2_3}} découvert que cette somme {{p2_4}} à une personne âgée qui {{p2_5}} récemment vendu sa maison. {{p2_6}} par les autorités, elle a expliqué {{p2_7}} perdu l’enveloppe {{p2_8}} rentrant chez elle.',
+            chunkTemplate: '{{p2_c1}} de recherches, ils ont {{p2_c2}} que cette somme appartenait à une personne âgée qui {{p2_c3}} sa maison. {{p2_c4}} les autorités, elle a expliqué {{p2_c5}} l’enveloppe {{p2_c6}} chez elle.',
+            expertTemplate: '{{p2_e1}}, ils ont finalement découvert que cette somme appartenait à une personne âgée {{p2_e2}}. {{p2_e3}}, elle a expliqué {{p2_e4}}.',
+            masterTemplate: '{{p2_m1}} {{p2_m2}}',
+            blanks: {
+              p2_1: { ans: 'Après', hint: '〜の後で（前置詞）', levels: ['basic'] },
+              p2_2: { ans: 'recherches', hint: '捜索（複数形）', levels: ['basic', 'grammar'] },
+              p2_3: { ans: 'finalement', hint: 'ついに・最終的に', levels: ['basic'] },
+              p2_4: { ans: 'appartenait', hint: '〜に属していた（半過去）', levels: ['grammar'] },
+              p2_5: { ans: 'avait', hint: '大過去を作る助動詞（3人称単数）', levels: ['grammar'] },
+              p2_6: { ans: 'Interrogée', hint: '事情を聴かれた（過去分詞・女性単数）', levels: ['basic', 'grammar'] },
+              p2_7: { ans: 'avoir', hint: '過去不定詞を作る助動詞', levels: ['grammar'] },
+              p2_8: { ans: 'en', hint: '〜する途中で（ジェロンディフ）', levels: ['basic', 'grammar'] },
+              p2_c1: { ans: 'Après plusieurs heures', hint: '数時間の後で', levels: ['chunk'] },
+              p2_c2: { ans: 'finalement découvert', hint: 'ついに発見した', levels: ['chunk'] },
+              p2_c3: { ans: 'avait récemment vendu', hint: '最近売却していた（大過去）', levels: ['chunk'] },
+              p2_c4: { ans: 'Interrogée par', hint: '〜によって事情を聴かれた', levels: ['chunk'] },
+              p2_c5: { ans: 'avoir perdu', hint: '落としてしまったと', levels: ['chunk'] },
+              p2_c6: { ans: 'en rentrant', hint: '帰宅する途中で', levels: ['chunk'] },
+              p2_e1: { ans: 'Après plusieurs heures de recherches', hint: '数時間の捜索の末', levels: ['expert'] },
+              p2_e2: { ans: 'qui avait récemment vendu sa maison', hint: '最近自宅を売却したばかりの', levels: ['expert'] },
+              p2_e3: { ans: 'Interrogée par les autorités', hint: '当局から事情を聴かれた', levels: ['expert'] },
+              p2_e4: { ans: 'avoir perdu l’enveloppe en rentrant chez elle', hint: '帰宅途中に封筒を落としたと', levels: ['expert'] },
+              p2_m1: { ans: 'Après plusieurs heures de recherches, ils ont finalement découvert que cette somme appartenait à une personne âgée qui avait récemment vendu sa maison.', hint: '第2段落・1文目', levels: ['master'], fullWidth: true },
+              p2_m2: { ans: 'Interrogée par les autorités, elle a expliqué avoir perdu l’enveloppe en rentrant chez elle.', hint: '第2段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: '郵便配達員の誠実さに深く心を打たれた彼女は、直接お礼を言いたいと強く思った。そのため彼女は彼に500ユーロの謝礼を贈った。一方、郵便配達員はそのお金を受け取ることを断り、慈善団体に寄付することを選んだ。',
+            template: 'Très {{p3_1}} par l’honnêteté du facteur, elle a {{p3_2}} à le remercier {{p3_3}}. {{p3_4}} pourquoi elle lui a offert une récompense de 500 euros. Le facteur, {{p3_5}} à lui, a refusé de garder cette somme et a {{p3_6}} la {{p3_7}} à une association caritative.',
+            chunkTemplate: 'Très {{p3_c1}} l’honnêteté du facteur, elle {{p3_c2}} le remercier {{p3_c3}}. {{p3_c4}} elle lui a offert une récompense de 500 euros. Le facteur, {{p3_c5}}, a refusé de garder cette somme et {{p3_c6}} à une association caritative.',
+            expertTemplate: '{{p3_e1}}, elle {{p3_e2}}. {{p3_e3}} elle lui a offert une récompense de 500 euros. Le facteur, {{p3_e4}}, a refusé de garder cette somme et {{p3_e5}}.',
+            masterTemplate: '{{p3_m1}} {{p3_m2}} {{p3_m3}}',
+            blanks: {
+              p3_1: { ans: 'touchée', hint: '心を打たれた（女性単数一致）', levels: ['grammar'] },
+              p3_2: { ans: 'tenu', hint: 'ぜひ〜したいと思った（tenir à の過去分詞）', levels: ['basic'] },
+              p3_3: { ans: 'personnellement', hint: '直接・個人的に（副詞）', levels: ['basic'] },
+              p3_4: { ans: 'C’est', hint: 'だからこそ（強調構文の冒頭）', levels: ['basic', 'grammar'] },
+              p3_5: { ans: 'quant', hint: '〜に関しては（前置詞句の冒頭）', levels: ['basic', 'grammar'] },
+              p3_6: { ans: 'préféré', hint: '〜することを選んだ（過去分詞）', levels: ['basic'] },
+              p3_7: { ans: 'donner', hint: '与える・寄付する（不定詞）', levels: ['grammar'] },
+              p3_c1: { ans: 'touchée par', hint: '〜に心を打たれた', levels: ['chunk'] },
+              p3_c2: { ans: 'a tenu à', hint: 'ぜひ〜したいと思った', levels: ['chunk'] },
+              p3_c3: { ans: 'personnellement', hint: '直接・個人的に', levels: ['chunk'] },
+              p3_c4: { ans: 'C’est pourquoi', hint: 'だからこそ・そのため', levels: ['chunk'] },
+              p3_c5: { ans: 'quant à lui', hint: '彼に関しては・一方彼は', levels: ['chunk'] },
+              p3_c6: { ans: 'a préféré la donner', hint: 'それを寄付することを選んだ', levels: ['chunk'] },
+              p3_e1: { ans: 'Très touchée par l’honnêteté du facteur', hint: '郵便配達員の誠実さに深く心を打たれた', levels: ['expert'] },
+              p3_e2: { ans: 'a tenu à le remercier personnellement', hint: '直接彼にお礼を言いたいと思った', levels: ['expert'] },
+              p3_e3: { ans: 'C’est pourquoi', hint: 'そのため・だからこそ', levels: ['expert'] },
+              p3_e4: { ans: 'quant à lui', hint: '一方彼に関しては', levels: ['expert'] },
+              p3_e5: { ans: 'a préféré la donner à une association caritative', hint: 'それを慈善団体に寄付することを選んだ', levels: ['expert'] },
+              p3_m1: { ans: 'Très touchée par l’honnêteté du facteur, elle a tenu à le remercier personnellement.', hint: '第3段落・1文目', levels: ['master'], fullWidth: true },
+              p3_m2: { ans: 'C’est pourquoi elle lui a offert une récompense de 500 euros.', hint: '第3段落・2文目', levels: ['master'], fullWidth: true },
+              p3_m3: { ans: 'Le facteur, quant à lui, a refusé de garder cette somme et a préféré la donner à une association caritative.', hint: '第3段落・3文目', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      },
+      tef2: {
+        label: 'TEF Part A：トラブルと介入',
+        badge: '現在：TEF Writing Part A（トラブル・Plus-que-parfait・再発防止）',
+        isStory: true,
+        promptTitle: '問題2：トラブル・介入（Incident et intervention）— 記事の冒頭（リード文）',
+        promptHeadline: 'Un repas qui tourne mal',
+        promptFr: 'Samedi soir, plusieurs clients d’un restaurant parisien ont quitté précipitamment l’établissement après avoir entendu un bruit particulièrement inquiétant provenant de la cuisine. Quelques minutes plus tard, les pompiers sont arrivés sur place.',
+        promptJa: '土曜日の夜、パリのレストランの客数名が、厨房から聞こえてきた特に不穏な音を聞いたあと、急いで店を後にした。数分後、消防隊員たちが現場に到着した。',
+        paragraphs: [
+          {
+            id: 'p1',
+            ja: '客たちからの通報を受けた消防隊員たちは、問題の原因を把握するために迅速に現場を調査した。実際、厨房から大量の煙が立ち上っていた。',
+            template: '{{p1_1}} par les clients, les pompiers ont rapidement {{p1_2}} les {{p1_3}} {{p1_4}} de comprendre l’origine du problème. {{p1_5}}, une importante quantité de fumée {{p1_6}} de la cuisine.',
+            chunkTemplate: '{{p1_c1}} les clients, les pompiers {{p1_c2}} les lieux {{p1_c3}} l’origine du problème. {{p1_c4}}, une importante quantité de fumée {{p1_c5}} de la cuisine.',
+            expertTemplate: '{{p1_e1}}, les pompiers ont rapidement inspecté les lieux {{p1_e2}}. {{p1_e3}}, une importante quantité de fumée {{p1_e4}}.',
+            masterTemplate: '{{p1_m1}} {{p1_m2}}',
+            blanks: {
+              p1_1: { ans: 'Alertés', hint: '通報を受けた・警戒させられた（過去分詞・男性複数一致）', levels: ['basic', 'grammar'] },
+              p1_2: { ans: 'inspecté', hint: '調査した（過去分詞）', levels: ['basic'] },
+              p1_3: { ans: 'lieux', hint: '現場・場所（複数形）', levels: ['grammar'] },
+              p1_4: { ans: 'afin', hint: '〜するために（後ろに de が続く）', levels: ['basic', 'grammar'] },
+              p1_5: { ans: 'En effet', hint: '実際（理由・説明の導入）', levels: ['basic'] },
+              p1_6: { ans: 's’échappait', hint: '漏れ出ていた・立ち上っていた（代名動詞・半過去）', levels: ['basic', 'grammar'] },
+              p1_c1: { ans: 'Alertés par', hint: '〜によって通報を受けた', levels: ['chunk'] },
+              p1_c2: { ans: 'ont rapidement inspecté', hint: '迅速に調査した', levels: ['chunk'] },
+              p1_c3: { ans: 'afin de comprendre', hint: '〜を理解するために', levels: ['chunk'] },
+              p1_c4: { ans: 'En effet', hint: '実際', levels: ['chunk'] },
+              p1_c5: { ans: 's’échappait', hint: '漏れ出ていた', levels: ['chunk'] },
+              p1_e1: { ans: 'Alertés par les clients', hint: '客たちからの通報を受けて', levels: ['expert'] },
+              p1_e2: { ans: 'afin de comprendre l’origine du problème', hint: '問題の原因を把握するために', levels: ['expert'] },
+              p1_e3: { ans: 'En effet', hint: '実際', levels: ['expert'] },
+              p1_e4: { ans: 's’échappait de la cuisine', hint: '厨房から漏れ出ていた', levels: ['expert'] },
+              p1_m1: { ans: 'Alertés par les clients, les pompiers ont rapidement inspecté les lieux afin de comprendre l’origine du problème.', hint: '第1段落・1文目', levels: ['master'], fullWidth: true },
+              p1_m2: { ans: 'En effet, une importante quantité de fumée s’échappait de la cuisine.', hint: '第1段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '出動の最中、彼らは従業員の一人が持ち場を離れる前に鍋を火にかけたまま忘れていたことを突き止めた。幸いにも負傷者はなく、物的損害も限定的だった。',
+            template: '{{p2_1}} cours de leur {{p2_2}}, ils ont découvert qu’un employé {{p2_3}} oublié une casserole sur le feu avant de quitter son poste. {{p2_4}}, aucun blessé n’{{p2_5}} à déplorer et les dégâts {{p2_6}} étaient limités.',
+            chunkTemplate: '{{p2_c1}} de leur intervention, ils ont découvert qu’un employé {{p2_c2}} sur le feu avant de quitter son poste. {{p2_c3}}, aucun blessé {{p2_c4}} et les dégâts {{p2_c5}} limités.',
+            expertTemplate: '{{p2_e1}}, ils ont découvert qu’un employé {{p2_e2}} avant de quitter son poste. {{p2_e3}}, aucun blessé n’était à déplorer {{p2_e4}}.',
+            masterTemplate: '{{p2_m1}} {{p2_m2}}',
+            blanks: {
+              p2_1: { ans: 'Au', hint: '〜の最中に（前置詞＋定冠詞の縮約）', levels: ['basic', 'grammar'] },
+              p2_2: { ans: 'intervention', hint: '出動・介入（女性名詞）', levels: ['basic'] },
+              p2_3: { ans: 'avait', hint: '大過去を作る助動詞（3人称単数）', levels: ['basic', 'grammar'] },
+              p2_4: { ans: 'Heureusement', hint: '幸いにも（副詞）', levels: ['basic'] },
+              p2_5: { ans: 'était', hint: '〜であった（半過去・3人称単数）', levels: ['grammar'] },
+              p2_6: { ans: 'matériels', hint: '物的（男性複数一致）', levels: ['basic', 'grammar'] },
+              p2_c1: { ans: 'Au cours', hint: '〜の最中に', levels: ['chunk'] },
+              p2_c2: { ans: 'avait oublié une casserole', hint: '鍋を忘れていた（大過去）', levels: ['chunk'] },
+              p2_c3: { ans: 'Heureusement', hint: '幸いにも', levels: ['chunk'] },
+              p2_c4: { ans: 'n’était à déplorer', hint: '嘆かわしい状況にはなかった（負傷者はいなかった）', levels: ['chunk'] },
+              p2_c5: { ans: 'matériels étaient', hint: '物的損害は〜だった', levels: ['chunk'] },
+              p2_e1: { ans: 'Au cours de leur intervention', hint: '出動の最中', levels: ['expert'] },
+              p2_e2: { ans: 'avait oublié une casserole sur le feu', hint: '火に鍋をかけたまま忘れていた', levels: ['expert'] },
+              p2_e3: { ans: 'Heureusement', hint: '幸いにも', levels: ['expert'] },
+              p2_e4: { ans: 'et les dégâts matériels étaient limités', hint: 'そして物的損害は限定的だった', levels: ['expert'] },
+              p2_m1: { ans: 'Au cours de leur intervention, ils ont découvert qu’un employé avait oublié une casserole sur le feu avant de quitter son poste.', hint: '第2段落・1文目', levels: ['master'], fullWidth: true },
+              p2_m2: { ans: 'Heureusement, aucun blessé n’était à déplorer et les dégâts matériels étaient limités.', hint: '第2段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: 'レストランのオーナーは客たちに謝罪し、安全対策を強化することを約束した。件の従業員に関しては、そのような事態が再び起きないようにするため、おそらく追加の研修を受けることになるだろう。',
+            template: 'Le propriétaire du restaurant a {{p3_1}} ses excuses aux clients et a promis de {{p3_2}} les mesures de sécurité. {{p3_3}} à l’employé concerné, il {{p3_4}} probablement suivre une formation supplémentaire {{p3_5}} d’éviter qu’un tel incident ne se {{p3_6}}.',
+            chunkTemplate: 'Le propriétaire du restaurant {{p3_c1}} aux clients et a promis de {{p3_c2}} de sécurité. {{p3_c3}}, il devra probablement suivre {{p3_c4}} qu’un tel incident {{p3_c5}}.',
+            expertTemplate: 'Le propriétaire du restaurant {{p3_e1}} et a promis de renforcer les mesures de sécurité. {{p3_e2}}, il devra probablement suivre une formation supplémentaire {{p3_e3}}.',
+            masterTemplate: '{{p3_m1}} {{p3_m2}}',
+            blanks: {
+              p3_1: { ans: 'présenté', hint: '差し出した・述べた（謝罪を表す過去分詞）', levels: ['basic'] },
+              p3_2: { ans: 'renforcer', hint: '強化する（不定詞）', levels: ['basic'] },
+              p3_3: { ans: 'Quant', hint: '〜に関しては（前置詞句の冒頭）', levels: ['basic', 'grammar'] },
+              p3_4: { ans: 'devra', hint: '〜しなければならないだろう（単純未来）', levels: ['grammar'] },
+              p3_5: { ans: 'afin', hint: '〜するために（後ろに de が続く）', levels: ['basic', 'grammar'] },
+              p3_6: { ans: 'reproduise', hint: '再発する・繰り返す（接続法現在・3人称単数）', levels: ['basic', 'grammar'] },
+              p3_c1: { ans: 'a présenté ses excuses', hint: '謝罪した', levels: ['chunk'] },
+              p3_c2: { ans: 'renforcer les mesures', hint: '対策を強化する', levels: ['chunk'] },
+              p3_c3: { ans: 'Quant à l’employé concerné', hint: '件の従業員に関しては', levels: ['chunk'] },
+              p3_c4: { ans: 'une formation supplémentaire afin', hint: '追加の研修を〜するために', levels: ['chunk'] },
+              p3_c5: { ans: 'ne se reproduise', hint: '再発しないように（接続法）', levels: ['chunk'] },
+              p3_e1: { ans: 'a présenté ses excuses aux clients', hint: '客たちに謝罪した', levels: ['expert'] },
+              p3_e2: { ans: 'Quant à l’employé concerné', hint: '件の従業員に関しては', levels: ['expert'] },
+              p3_e3: { ans: 'afin d’éviter qu’un tel incident ne se reproduise', hint: 'そのような事態が再発しないようにするため', levels: ['expert'] },
+              p3_m1: { ans: 'Le propriétaire du restaurant a présenté ses excuses aux clients et a promis de renforcer les mesures de sécurité.', hint: '第3段落・1文目', levels: ['master'], fullWidth: true },
+              p3_m2: { ans: 'Quant à l’employé concerné, il devra probablement suivre une formation supplémentaire afin d’éviter qu’un tel incident ne se reproduise.', hint: '第3段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      },
+      tef3: {
+        label: 'TEF Part A：失踪と勘違い',
+        badge: '現在：TEF Writing Part A（連絡途絶→捜索→誤解判明→安堵）',
+        isStory: true,
+        promptTitle: '問題3：失踪・勘違い（Disparition et malentendu）— 記事の冒頭（リード文）',
+        promptHeadline: 'Un employé introuvable',
+        promptFr: 'Depuis lundi matin, une entreprise de Bordeaux était sans nouvelles de l’un de ses employés. Très inquiet, son directeur avait finalement décidé de contacter la police pour signaler sa disparition.',
+        promptJa: '月曜日の朝から、ボルドーのある企業は従業員の一人と連絡が取れない状態だった。非常に心配した社長は、ついに失踪を通報するため警察に連絡することを決めた。',
+        paragraphs: [
+          {
+            id: 'p1',
+            ja: '実際、この従業員は同僚に知らせずに仕事を1日休んだことは一度もなかった。そのため警察官たちは、彼を見つけ出すために直ちに捜索を開始した。',
+            template: '{{p1_1}}, cet employé n’{{p1_2}} jamais {{p1_3}} une journée de travail sans {{p1_4}} ses collègues. Les policiers ont {{p1_5}} immédiatement {{p1_6}} leurs recherches {{p1_7}} de le {{p1_8}}.',
+            chunkTemplate: '{{p1_c1}}, cet employé {{p1_c2}} une journée de travail sans {{p1_c3}}. Les policiers {{p1_c4}} leurs recherches {{p1_c5}} retrouver.',
+            expertTemplate: '{{p1_e1}}, cet employé n’avait jamais manqué une journée de travail {{p1_e2}}. Les policiers ont donc immédiatement commencé leurs recherches {{p1_e3}}.',
+            masterTemplate: '{{p1_m1}} {{p1_m2}}',
+            blanks: {
+              p1_1: { ans: 'En effet', hint: '実際（理由・説明の導入）', levels: ['basic'] },
+              p1_2: { ans: 'avait', hint: '大過去を作る助動詞（3人称単数）', levels: ['grammar'] },
+              p1_3: { ans: 'manqué', hint: '休んだ・欠席した（過去分詞）', levels: ['basic'] },
+              p1_4: { ans: 'prévenir', hint: '知らせる・事前に連絡する（不定詞）', levels: ['basic', 'grammar'] },
+              p1_5: { ans: 'donc', hint: 'したがって・そのため', levels: ['grammar'] },
+              p1_6: { ans: 'commencé', hint: '開始した（過去分詞）', levels: ['basic'] },
+              p1_7: { ans: 'afin', hint: '〜するために（後ろに de が続く）', levels: ['basic', 'grammar'] },
+              p1_8: { ans: 'retrouver', hint: '見つけ出す（不定詞）', levels: ['grammar'] },
+              p1_c1: { ans: 'En effet', hint: '実際', levels: ['chunk'] },
+              p1_c2: { ans: 'n’avait jamais manqué', hint: '一度も休んだことがなかった（大過去＋否定）', levels: ['chunk'] },
+              p1_c3: { ans: 'prévenir ses collègues', hint: '同僚に知らせずに', levels: ['chunk'] },
+              p1_c4: { ans: 'ont donc immédiatement commencé', hint: 'したがって直ちに開始した', levels: ['chunk'] },
+              p1_c5: { ans: 'afin de le', hint: '彼を〜するために', levels: ['chunk'] },
+              p1_e1: { ans: 'En effet', hint: '実際', levels: ['expert'] },
+              p1_e2: { ans: 'sans prévenir ses collègues', hint: '同僚に知らせずに', levels: ['expert'] },
+              p1_e3: { ans: 'afin de le retrouver', hint: '彼を見つけ出すために', levels: ['expert'] },
+              p1_m1: { ans: 'En effet, cet employé n’avait jamais manqué une journée de travail sans prévenir ses collègues.', hint: '第1段落・1文目', levels: ['master'], fullWidth: true },
+              p1_m2: { ans: 'Les policiers ont donc immédiatement commencé leurs recherches afin de le retrouver.', hint: '第1段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '数時間の調査の末、彼らはついに、彼が自宅から数キロ離れたホテルにいることを突き止めた。当局から事情を聴かれた彼は、タクシーの中に携帯電話を忘れてしまい、雇用主に連絡を取る手段が一切なかったと説明した。',
+            template: '{{p2_1}} plusieurs heures d’{{p2_2}}, ils ont {{p2_3}} découvert qu’il {{p2_4}} dans un hôtel {{p2_5}} à quelques kilomètres de son domicile. {{p2_6}} par les autorités, il a expliqué {{p2_7}} oublié son téléphone dans un taxi et n’{{p2_8}} aucun moyen de {{p2_9}} son employeur.',
+            chunkTemplate: '{{p2_c1}} d’investigation, ils ont {{p2_c2}} qu’il {{p2_c3}} dans un hôtel situé à quelques kilomètres de son domicile. {{p2_c4}} les autorités, il a expliqué {{p2_c5}} dans un taxi et {{p2_c6}} contacter son employeur.',
+            expertTemplate: '{{p2_e1}}, ils ont finalement découvert qu’il se trouvait dans un hôtel {{p2_e2}}. {{p2_e3}}, il a expliqué avoir oublié son téléphone dans un taxi {{p2_e4}}.',
+            masterTemplate: '{{p2_m1}} {{p2_m2}}',
+            blanks: {
+              p2_1: { ans: 'Après', hint: '〜の後で（前置詞）', levels: ['basic'] },
+              p2_2: { ans: 'investigation', hint: '調査・捜査（女性名詞）', levels: ['basic'] },
+              p2_3: { ans: 'finalement', hint: 'ついに・最終的に', levels: ['basic'] },
+              p2_4: { ans: 'se trouvait', hint: '〜にいた・位置していた（代名動詞・半過去）', levels: ['basic', 'grammar'] },
+              p2_5: { ans: 'situé', hint: '位置する（過去分詞・男性単数）', levels: ['grammar'] },
+              p2_6: { ans: 'Interrogé', hint: '事情を聴かれた（過去分詞・男性単数）', levels: ['basic', 'grammar'] },
+              p2_7: { ans: 'avoir', hint: '過去不定詞を作る助動詞', levels: ['grammar'] },
+              p2_8: { ans: 'avoir', hint: '〜する手段がない（過去不定詞の助動詞）', levels: ['basic', 'grammar'] },
+              p2_9: { ans: 'contacter', hint: '連絡を取る（不定詞）', levels: ['basic'] },
+              p2_c1: { ans: 'Après plusieurs heures', hint: '数時間の後で', levels: ['chunk'] },
+              p2_c2: { ans: 'finalement découvert', hint: 'ついに発見した', levels: ['chunk'] },
+              p2_c3: { ans: 'se trouvait', hint: '〜にいた', levels: ['chunk'] },
+              p2_c4: { ans: 'Interrogé par', hint: '〜によって事情を聴かれた', levels: ['chunk'] },
+              p2_c5: { ans: 'avoir oublié son téléphone', hint: '携帯電話を忘れてしまったと', levels: ['chunk'] },
+              p2_c6: { ans: 'n’avoir aucun moyen de', hint: '〜する手段が一切なかったと', levels: ['chunk'] },
+              p2_e1: { ans: 'Après plusieurs heures d’investigation', hint: '数時間の調査の末', levels: ['expert'] },
+              p2_e2: { ans: 'situé à quelques kilomètres de son domicile', hint: '自宅から数キロ離れた', levels: ['expert'] },
+              p2_e3: { ans: 'Interrogé par les autorités', hint: '当局から事情を聴かれた', levels: ['expert'] },
+              p2_e4: { ans: 'et n’avoir aucun moyen de contacter son employeur', hint: 'そして雇用主に連絡を取る手段が一切なかったこと', levels: ['expert'] },
+              p2_m1: { ans: 'Après plusieurs heures d’investigation, ils ont finalement découvert qu’il se trouvait dans un hôtel situé à quelques kilomètres de son domicile.', hint: '第2段落・1文目', levels: ['master'], fullWidth: true },
+              p2_m2: { ans: 'Interrogé par les autorités, il a expliqué avoir oublié son téléphone dans un taxi et n’avoir aucun moyen de contacter son employeur.', hint: '第2段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: '彼が無事であることを知って安堵した社長は、告訴しないことを決めた。しかしながら、職場復帰の際に書面で説明を行うよう彼に求めた。',
+            template: '{{p3_1}} d’apprendre qu’il {{p3_2}} bien, le directeur a décidé de ne pas {{p3_3}} plainte. {{p3_4}}, il lui a demandé de {{p3_5}} une explication {{p3_6}} à son retour au travail.',
+            chunkTemplate: '{{p3_c1}} qu’il allait bien, le directeur a décidé de {{p3_c2}}. {{p3_c3}}, il lui a demandé {{p3_c4}} à son retour au travail.',
+            expertTemplate: '{{p3_e1}}, le directeur a décidé de ne pas porter plainte. {{p3_e2}}, il lui a demandé de fournir une explication écrite {{p3_e3}}.',
+            masterTemplate: '{{p3_m1}} {{p3_m2}}',
+            blanks: {
+              p3_1: { ans: 'Soulagé', hint: '安堵した（過去分詞・男性単数一致）', levels: ['basic', 'grammar'] },
+              p3_2: { ans: 'allait', hint: '調子が良かった・無事だった（半過去）', levels: ['grammar'] },
+              p3_3: { ans: 'porter', hint: '告訴する（porter plainte の不定詞）', levels: ['basic'] },
+              p3_4: { ans: 'Toutefois', hint: 'しかしながら（逆接）', levels: ['basic', 'grammar'] },
+              p3_5: { ans: 'fournir', hint: '提出する・行う（不定詞）', levels: ['basic'] },
+              p3_6: { ans: 'écrite', hint: '書面の（女性単数一致）', levels: ['basic', 'grammar'] },
+              p3_c1: { ans: 'Soulagé d’apprendre', hint: '〜を知って安堵した', levels: ['chunk'] },
+              p3_c2: { ans: 'ne pas porter plainte', hint: '告訴しないこと', levels: ['chunk'] },
+              p3_c3: { ans: 'Toutefois', hint: 'しかしながら', levels: ['chunk'] },
+              p3_c4: { ans: 'de fournir une explication écrite', hint: '書面で説明を行うよう', levels: ['chunk'] },
+              p3_e1: { ans: 'Soulagé d’apprendre qu’il allait bien', hint: '彼が無事であることを知って安堵した', levels: ['expert'] },
+              p3_e2: { ans: 'Toutefois', hint: 'しかしながら', levels: ['expert'] },
+              p3_e3: { ans: 'à son retour au travail', hint: '職場復帰の際に', levels: ['expert'] },
+              p3_m1: { ans: 'Soulagé d’apprendre qu’il allait bien, le directeur a décidé de ne pas porter plainte.', hint: '第3段落・1文目', levels: ['master'], fullWidth: true },
+              p3_m2: { ans: 'Toutefois, il lui a demandé de fournir une explication écrite à son retour au travail.', hint: '第3段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      },
+      tef4: {
+        label: 'TEF Part A：親切と感動の出来事',
+        badge: '現在：TEF Writing Part A（紛失→気づき→特定と感謝→辞退と反響）',
+        isStory: true,
+        promptTitle: '問題4：親切・感動的な出来事（Geste généreux）— 記事の冒頭（リード文）',
+        promptHeadline: 'Un geste remarquable',
+        promptFr: 'Mercredi après-midi, dans une gare de Marseille, un jeune étudiant a rendu un sac à main contenant plusieurs milliers d’euros à une voyageuse qui venait de le perdre. Cette dernière, très émue, a immédiatement souhaité retrouver son bienfaiteur.',
+        promptJa: '水曜日の午後、マルセイユの駅で、ある若い男子学生が、さっきハンドバッグをなくしたばかりの旅行客に数千ユーロが入ったバッグを返却した。非常に心を動かされたその旅行客は、すぐに自分の恩人を見つけたいと望んだ。',
+        paragraphs: [
+          {
+            id: 'p1',
+            ja: '実際、その旅行客は銀行からその金額を引き出したばかりで、ベンチの上にバッグをうっかり忘れてしまっていた。紛失に気づいたのが1時間後になってからだったため、彼女は二度と見つからないだろうと思っていた。',
+            template: '{{p1_1}}, la voyageuse {{p1_2}} de retirer cette somme à la banque et {{p1_3}} accidentellement oublié son sac sur un banc. Ne s’{{p1_4}} {{p1_5}} de sa disparition qu’une heure plus tard, elle pensait ne {{p1_6}} le retrouver.',
+            chunkTemplate: '{{p1_c1}}, la voyageuse {{p1_c2}} à la banque et {{p1_c3}} sur un banc. {{p1_c4}} de sa disparition qu’une heure plus tard, elle pensait {{p1_c5}} retrouver.',
+            expertTemplate: '{{p1_e1}}, la voyageuse venait de retirer cette somme à la banque {{p1_e2}}. {{p1_e3}}, elle pensait ne jamais le retrouver.',
+            masterTemplate: '{{p1_m1}} {{p1_m2}}',
+            blanks: {
+              p1_1: { ans: 'En effet', hint: '実際（理由・説明の導入）', levels: ['basic'] },
+              p1_2: { ans: 'venait', hint: '〜したばかりだった（venir de + 不定詞・半過去）', levels: ['basic', 'grammar'] },
+              p1_3: { ans: 'avait', hint: '大過去を作る助動詞（3人称単数）', levels: ['grammar'] },
+              p1_4: { ans: 'étant', hint: '複合過去分詞を作る助動詞（être の現在分詞）', levels: ['basic', 'grammar'] },
+              p1_5: { ans: 'rendu compte', hint: '気づいた（se rendre compte de の過去分詞）', levels: ['basic', 'grammar'] },
+              p1_6: { ans: 'jamais', hint: '決して〜ない・二度と〜ない（ne ... jamais の副詞）', levels: ['basic'] },
+              p1_c1: { ans: 'En effet', hint: '実際', levels: ['chunk'] },
+              p1_c2: { ans: 'venait de retirer cette somme', hint: 'この金額を引き出したばかりだった', levels: ['chunk'] },
+              p1_c3: { ans: 'avait accidentellement oublié son sac', hint: 'うっかりバッグを忘れていた', levels: ['chunk'] },
+              p1_c4: { ans: 'Ne s’étant rendu compte', hint: '気づかなかったため（複合過去分詞＋否定）', levels: ['chunk'] },
+              p1_c5: { ans: 'ne jamais le', hint: '二度とそれを〜ないと', levels: ['chunk'] },
+              p1_e1: { ans: 'En effet', hint: '実際', levels: ['expert'] },
+              p1_e2: { ans: 'et avait accidentellement oublié son sac sur un banc', hint: 'そしてベンチの上にバッグをうっかり忘れてしまっていた', levels: ['expert'] },
+              p1_e3: { ans: 'Ne s’étant rendu compte de sa disparition qu’une heure plus tard', hint: '紛失に気づいたのが1時間後になってからだったため', levels: ['expert'] },
+              p1_m1: { ans: 'En effet, la voyageuse venait de retirer cette somme à la banque et avait accidentellement oublié son sac sur un banc.', hint: '第1段落・1文目', levels: ['master'], fullWidth: true },
+              p1_m2: { ans: 'Ne s’étant rendu compte de sa disparition qu’une heure plus tard, elle pensait ne jamais le retrouver.', hint: '第1段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '目撃者によって提供された情報のおかげで、彼女はついにその若い男性を特定することに成功した。彼の誠実さに深く心を打たれた彼女は、彼に感謝の意を表したいと強く思った。',
+            template: '{{p2_1}} aux informations {{p2_2}} par un témoin, elle a finalement {{p2_3}} à identifier le jeune homme. Très {{p2_4}} par son honnêteté, elle a {{p2_5}} à lui {{p2_6}} sa gratitude.',
+            chunkTemplate: '{{p2_c1}} par un témoin, elle a finalement {{p2_c2}} le jeune homme. Très {{p2_c3}} son honnêteté, elle {{p2_c4}} sa gratitude.',
+            expertTemplate: '{{p2_e1}}, elle a finalement réussi à identifier le jeune homme. {{p2_e2}}, elle a tenu à lui exprimer sa gratitude.',
+            masterTemplate: '{{p2_m1}} {{p2_m2}}',
+            blanks: {
+              p2_1: { ans: 'Grâce', hint: '〜のおかげで（grâce à の前置詞）', levels: ['basic', 'grammar'] },
+              p2_2: { ans: 'fournies', hint: '提供された（女性複数一致）', levels: ['basic', 'grammar'] },
+              p2_3: { ans: 'réussi', hint: '成功した（réussir à の過去分詞）', levels: ['basic'] },
+              p2_4: { ans: 'touchée', hint: '心を打たれた（女性単数一致）', levels: ['grammar'] },
+              p2_5: { ans: 'tenu', hint: 'ぜひ〜したいと思った（tenir à の過去分詞）', levels: ['basic'] },
+              p2_6: { ans: 'exprimer', hint: '表す・伝える（不定詞）', levels: ['basic'] },
+              p2_c1: { ans: 'Grâce aux informations fournies', hint: '提供された情報のおかげで', levels: ['chunk'] },
+              p2_c2: { ans: 'réussi à identifier', hint: '特定することに成功した', levels: ['chunk'] },
+              p2_c3: { ans: 'touchée par', hint: '〜に心を打たれた', levels: ['chunk'] },
+              p2_c4: { ans: 'a tenu à lui exprimer', hint: '彼に表したいと思った', levels: ['chunk'] },
+              p2_e1: { ans: 'Grâce aux informations fournies par un témoin', hint: '目撃者によって提供された情報のおかげで', levels: ['expert'] },
+              p2_e2: { ans: 'Très touchée par son honnêteté', hint: '彼の誠実さに深く心を打たれた', levels: ['expert'] },
+              p2_m1: { ans: 'Grâce aux informations fournies par un témoin, elle a finalement réussi à identifier le jeune homme.', hint: '第2段落・1文目', levels: ['master'], fullWidth: true },
+              p2_m2: { ans: 'Très touchée par son honnêteté, elle a tenu à lui exprimer sa gratitude.', hint: '第2段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: 'だからこそ彼女は彼に多額の謝礼を提案した。しかしながら、その学生はこのお金を受け取ることを断り、自分が当然だと思ったことを単にしただけだと説明した。彼の行動はSNS上で数多くのポジティブな反応を引き起こした。',
+            template: '{{p3_1}} pourquoi elle lui a proposé une récompense importante. {{p3_2}}, l’étudiant a refusé cet argent, expliquant qu’il {{p3_3}} simplement fait ce qui lui {{p3_4}} normal. Son geste a {{p3_5}} de nombreuses réactions positives sur les réseaux sociaux.',
+            chunkTemplate: '{{p3_c1}} elle lui a proposé une récompense importante. {{p3_c2}}, l’étudiant a refusé cet argent, expliquant {{p3_c3}} ce qui lui semblait normal. Son geste {{p3_c4}} positives sur les réseaux sociaux.',
+            expertTemplate: '{{p3_e1}} elle lui a proposé une récompense importante. {{p3_e2}}, l’étudiant a refusé cet argent, expliquant {{p3_e3}}. Son geste {{p3_e4}} sur les réseaux sociaux.',
+            masterTemplate: '{{p3_m1}} {{p3_m2}} {{p3_m3}}',
+            blanks: {
+              p3_1: { ans: 'C’est', hint: 'だからこそ（強調構文の冒頭）', levels: ['basic', 'grammar'] },
+              p3_2: { ans: 'Cependant', hint: 'しかしながら・それにもかかわらず（逆接）', levels: ['basic'] },
+              p3_3: { ans: 'avait', hint: '大過去を作る助動詞（3人称単数）', levels: ['grammar'] },
+              p3_4: { ans: 'semblait', hint: '思われた・思えた（半過去・3人称単数）', levels: ['basic', 'grammar'] },
+              p3_5: { ans: 'suscité', hint: '引き起こした・生み出した（過去分詞）', levels: ['basic'] },
+              p3_c1: { ans: 'C’est pourquoi', hint: 'だからこそ・そのため', levels: ['chunk'] },
+              p3_c2: { ans: 'Cependant', hint: 'しかしながら', levels: ['chunk'] },
+              p3_c3: { ans: 'qu’il avait simplement fait', hint: '彼が単にしただけだと（大過去）', levels: ['chunk'] },
+              p3_c4: { ans: 'a suscité de nombreuses réactions', hint: '数多くの反応を引き起こした', levels: ['chunk'] },
+              p3_e1: { ans: 'C’est pourquoi', hint: 'だからこそ・そのため', levels: ['expert'] },
+              p3_e2: { ans: 'Cependant', hint: 'しかしながら', levels: ['expert'] },
+              p3_e3: { ans: 'qu’il avait simplement fait ce qui lui semblait normal', hint: '自分が当然だと思ったことを単にしただけだと', levels: ['expert'] },
+              p3_e4: { ans: 'a suscité de nombreuses réactions positives', hint: '数多くのポジティブな反応を引き起こした', levels: ['expert'] },
+              p3_m1: { ans: 'C’est pourquoi elle lui a proposé une récompense importante.', hint: '第3段落・1文目', levels: ['master'], fullWidth: true },
+              p3_m2: { ans: 'Cependant, l’étudiant a refusé cet argent, expliquant qu’il avait simplement fait ce qui lui semblait normal.', hint: '第3段落・2文目', levels: ['master'], fullWidth: true },
+              p3_m3: { ans: 'Son geste a suscité de nombreuses réactions positives sur les réseaux sociaux.', hint: '第3段落・3文目', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      },
+      tef5: {
+        label: 'TEF Part A：予想外の理由と結末',
+        badge: '現在：TEF Writing Part A（徹夜→仮眠→帰宅忘れ→ユーモアある結末）',
+        isStory: true,
+        promptTitle: '問題5：予想外の理由・ユーモラスな結末（Situation insolite）— 記事の冒頭（リード文）',
+        promptHeadline: 'Une absence très remarquée',
+        promptFr: 'Vendredi matin, un professeur d’un lycée de Toulouse a été retrouvé endormi dans une salle de classe vide. Alertée par le personnel de l’établissement, la direction a immédiatement appelé les secours.',
+        promptJa: '金曜日の朝、トゥールーズの高校の教師が、無人となった教室で眠っているところを発見された。校内スタッフからの連絡を受けた管理陣は、直ちに救急・救助隊を呼んだ。',
+        paragraphs: [
+          {
+            id: 'p1',
+            ja: '実際、その教師は重要な試験の準備を終わらせるために一晩中働いていた。疲れ果てて、彼は授業が始まる前に数分間休もうと教室に腰を下ろしたのだった。',
+            template: '{{p1_1}}, le professeur {{p1_2}} travaillé toute la nuit pour terminer la préparation d’un examen important. {{p1_3}}, il s’{{p1_4}} installé dans une salle de classe {{p1_5}} de se reposer quelques minutes avant le début des cours.',
+            chunkTemplate: '{{p1_c1}}, le professeur {{p1_c2}} pour terminer la préparation d’un examen important. {{p1_c3}}, il {{p1_c4}} dans une salle de classe {{p1_c5}} quelques minutes avant le début des cours.',
+            expertTemplate: '{{p1_e1}}, le professeur avait travaillé toute la nuit {{p1_e2}}. {{p1_e3}}, il s’était installé dans une salle de classe {{p1_e4}}.',
+            masterTemplate: '{{p1_m1}} {{p1_m2}}',
+            blanks: {
+              p1_1: { ans: 'En effet', hint: '実際（理由・説明の導入）', levels: ['basic'] },
+              p1_2: { ans: 'avait', hint: '大過去を作る助動詞（3人称単数）', levels: ['basic', 'grammar'] },
+              p1_3: { ans: 'Épuisé', hint: '疲れ果てた（男性単数形・文頭の大文字に注意）', levels: ['basic', 'grammar'] },
+              p1_4: { ans: 'était', hint: '代名動詞の大過去を作る助動詞（3人称単数）', levels: ['grammar'] },
+              p1_5: { ans: 'afin', hint: '〜するために（後ろに de が続く）', levels: ['basic', 'grammar'] },
+              p1_c1: { ans: 'En effet', hint: '実際', levels: ['chunk'] },
+              p1_c2: { ans: 'avait travaillé toute la nuit', hint: '一晩中働いていた（大過去）', levels: ['chunk'] },
+              p1_c3: { ans: 'Épuisé', hint: '疲れ果てて', levels: ['chunk'] },
+              p1_c4: { ans: 's’était installé', hint: '腰を下ろしていた・落ち着いていた（大過去）', levels: ['chunk'] },
+              p1_c5: { ans: 'afin de se reposer', hint: '休むために', levels: ['chunk'] },
+              p1_e1: { ans: 'En effet', hint: '実際', levels: ['expert'] },
+              p1_e2: { ans: 'pour terminer la préparation d’un examen important', hint: '重要な試験の準備を終わらせるために', levels: ['expert'] },
+              p1_e3: { ans: 'Épuisé', hint: '疲れ果てて', levels: ['expert'] },
+              p1_e4: { ans: 'afin de se reposer quelques minutes avant le début des cours', hint: '授業が始まる前に数分間休もうとして', levels: ['expert'] },
+              p1_m1: { ans: 'En effet, le professeur avait travaillé toute la nuit pour terminer la préparation d’un examen important.', hint: '第1段落・1文目', levels: ['master'], fullWidth: true },
+              p1_m2: { ans: 'Épuisé, il s’était installé dans une salle de classe afin de se reposer quelques minutes avant le début des cours.', hint: '第1段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '現場に素早く到着した救助隊員たちは、彼がまったく問題ない状態であることを確認した。同僚たちから尋ねられ、彼は帰宅することをすっかり忘れていたと認めた。',
+            template: 'Les secours, {{p2_1}} rapidement sur place, ont constaté qu’il {{p2_2}} parfaitement bien. {{p2_3}} par ses collègues, il a reconnu {{p2_4}} complètement oublié de {{p2_5}} chez lui.',
+            chunkTemplate: 'Les secours, {{p2_c1}}, ont constaté qu’il {{p2_c2}}. {{p2_c3}} ses collègues, il a reconnu {{p2_c4}} chez lui.',
+            expertTemplate: '{{p2_e1}}, ont constaté qu’il allait parfaitement bien. {{p2_e2}}, il a reconnu {{p2_e3}}.',
+            masterTemplate: '{{p2_m1}} {{p2_m2}}',
+            blanks: {
+              p2_1: { ans: 'arrivés', hint: '到着した（過去分詞・男性複数一致）', levels: ['basic', 'grammar'] },
+              p2_2: { ans: 'allait', hint: '調子・具合が〜であった（半過去・3人称単数）', levels: ['basic', 'grammar'] },
+              p2_3: { ans: 'Interrogé', hint: '尋ねられた・事情を聴かれた（過去分詞・男性単数）', levels: ['basic', 'grammar'] },
+              p2_4: { ans: 'avoir', hint: '過去不定詞を作る助動詞', levels: ['grammar'] },
+              p2_5: { ans: 'rentrer', hint: '帰る・帰宅する（不定詞）', levels: ['basic'] },
+              p2_c1: { ans: 'arrivés rapidement sur place', hint: '現場に素早く到着した', levels: ['chunk'] },
+              p2_c2: { ans: 'allait parfaitement bien', hint: 'まったく問題ない状態だった', levels: ['chunk'] },
+              p2_c3: { ans: 'Interrogé par', hint: '〜によって尋ねられた', levels: ['chunk'] },
+              p2_c4: { ans: 'avoir complètement oublié de rentrer', hint: '帰宅することをすっかり忘れていたと', levels: ['chunk'] },
+              p2_e1: { ans: 'Les secours, arrivés rapidement sur place', hint: '現場に素早く到着した救助隊員たちは', levels: ['expert'] },
+              p2_e2: { ans: 'Interrogé par ses collègues', hint: '同僚たちから尋ねられ', levels: ['expert'] },
+              p2_e3: { ans: 'avoir complètement oublié de rentrer chez lui', hint: '帰宅することをすっかり忘れていたと認めた', levels: ['expert'] },
+              p2_m1: { ans: 'Les secours, arrivés rapidement sur place, ont constaté qu’il allait parfaitement bien.', hint: '第2段落・1文目', levels: ['master'], fullWidth: true },
+              p2_m2: { ans: 'Interrogé par ses collègues, il a reconnu avoir complètement oublié de rentrer chez lui.', hint: '第2段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: 'この状況にひどく気まずい思いをして、彼は管理陣に謝罪した。しかしながら管理陣は、その状況をユーモアをもって受け止めることを選び、今後はスケジュールをよりうまく管理するよう彼に助言した。',
+            template: 'Très {{p3_1}} par cette situation, il a présenté ses excuses à la direction. Cette dernière a {{p3_2}} préféré prendre la situation {{p3_3}} humour et lui a conseillé de {{p3_4}} organiser son emploi du temps à l’{{p3_5}}.',
+            chunkTemplate: 'Très {{p3_c1}} cette situation, il {{p3_c2}} à la direction. Cette dernière {{p3_c3}} prendre la situation avec humour et lui a conseillé {{p3_c4}} à l’avenir.',
+            expertTemplate: '{{p3_e1}}, il a présenté ses excuses à la direction. Cette dernière {{p3_e2}} et lui a conseillé {{p3_e3}}.',
+            masterTemplate: '{{p3_m1}} {{p3_m2}}',
+            blanks: {
+              p3_1: { ans: 'embarrassé', hint: '気まずく感じた・困惑した（過去分詞・男性単数一致）', levels: ['basic', 'grammar'] },
+              p3_2: { ans: 'toutefois', hint: 'しかしながら（文中の逆接副詞）', levels: ['basic'] },
+              p3_3: { ans: 'avec', hint: '〜をもって（avec humour の前置詞）', levels: ['basic', 'grammar'] },
+              p3_4: { ans: 'mieux', hint: 'よりうまく（比較級副詞）', levels: ['basic', 'grammar'] },
+              p3_5: { ans: 'avenir', hint: '将来・今後（à l’avenir の名詞）', levels: ['basic'] },
+              p3_c1: { ans: 'embarrassé par', hint: '〜に気まずい思いをして', levels: ['chunk'] },
+              p3_c2: { ans: 'a présenté ses excuses', hint: '謝罪した', levels: ['chunk'] },
+              p3_c3: { ans: 'a toutefois préféré', hint: 'しかしながら〜することを選んだ', levels: ['chunk'] },
+              p3_c4: { ans: 'de mieux organiser son emploi du temps', hint: 'スケジュールをよりうまく管理するよう', levels: ['chunk'] },
+              p3_e1: { ans: 'Très embarrassé par cette situation', hint: 'この状況にひどく気まずい思いをして', levels: ['expert'] },
+              p3_e2: { ans: 'a toutefois préféré prendre la situation avec humour', hint: 'しかしながらその状況をユーモアをもって受け止めることを選んだ', levels: ['expert'] },
+              p3_e3: { ans: 'de mieux organiser son emploi du temps à l’avenir', hint: '今後はスケジュールをよりうまく管理するよう', levels: ['expert'] },
+              p3_m1: { ans: 'Très embarrassé par cette situation, il a présenté ses excuses à la direction.', hint: '第3段落・1文目', levels: ['master'], fullWidth: true },
+              p3_m2: { ans: 'Cette dernière a toutefois préféré prendre la situation avec humour et lui a conseillé de mieux organiser son emploi du temps à l’avenir.', hint: '第3段落・2文目', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      },
+      business: {
+        label: 'ビジネス・職場で使える定番表現',
+        badge: '現在：職場の確認・依頼・進捗報告にそのまま使える18フレーズ',
+        isPhraseList: true,
+        paragraphs: [
+          {
+            id: 'p1',
+            ja: '1. これでよろしいですか？',
+            template: '{{p1_1}} cela vous {{p1_2}} ?',
+            chunkTemplate: '{{p1_c1}} {{p1_c2}} ?',
+            expertTemplate: '{{p1_e1}} ?',
+            masterTemplate: '{{p1_m1}}',
+            blanks: {
+              p1_1: { ans: 'Est-ce que', hint: '疑問文を作る表現', levels: ['grammar'] },
+              p1_2: { ans: 'convient', hint: '都合がよい・適切である（convenir の3人称単数現在）', levels: ['basic', 'grammar'] },
+              p1_c1: { ans: 'Est-ce que cela', hint: 'それは〜ですか', levels: ['chunk'] },
+              p1_c2: { ans: 'vous convient', hint: 'あなたにとってよろしいですか', levels: ['chunk'] },
+              p1_e1: { ans: 'Est-ce que cela vous convient', hint: 'これでよろしいですか', levels: ['expert'] },
+              p1_m1: { ans: 'Est-ce que cela vous convient ?', hint: '1. これでよろしいですか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p2',
+            ja: '2. このように進めてよいですか？',
+            template: '{{p2_1}} {{p2_2}} {{p2_3}} ?',
+            chunkTemplate: '{{p2_c1}} {{p2_c2}} ?',
+            expertTemplate: '{{p2_e1}} ?',
+            masterTemplate: '{{p2_m1}}',
+            blanks: {
+              p2_1: { ans: 'Puis-je', hint: '〜してもよいですか（pouvoir の倒置疑問形・1人称単数）', levels: ['basic', 'grammar'] },
+              p2_2: { ans: 'procéder', hint: '進める・手続きする（不定詞）', levels: ['basic'] },
+              p2_3: { ans: 'ainsi', hint: 'このように（副詞）', levels: ['grammar'] },
+              p2_c1: { ans: 'Puis-je procéder', hint: '進めてもよいですか', levels: ['chunk'] },
+              p2_c2: { ans: 'ainsi', hint: 'このように', levels: ['chunk'] },
+              p2_e1: { ans: 'Puis-je procéder ainsi', hint: 'このように進めてよいですか', levels: ['expert'] },
+              p2_m1: { ans: 'Puis-je procéder ainsi ?', hint: '2. このように進めてよいですか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p3',
+            ja: '3. この会社を含めるべきですか？',
+            template: '{{p3_1}} {{p3_2}} cette {{p3_3}} ?',
+            chunkTemplate: '{{p3_c1}} {{p3_c2}} ?',
+            expertTemplate: '{{p3_e1}} ?',
+            masterTemplate: '{{p3_m1}}',
+            blanks: {
+              p3_1: { ans: 'Faut-il', hint: '〜する必要がありますか（falloir の倒置疑問形）', levels: ['basic', 'grammar'] },
+              p3_2: { ans: 'inclure', hint: '含める（不定詞）', levels: ['basic'] },
+              p3_3: { ans: 'société', hint: '会社・企業（女性名詞）', levels: ['grammar'] },
+              p3_c1: { ans: 'Faut-il inclure', hint: '含めるべきですか', levels: ['chunk'] },
+              p3_c2: { ans: 'cette société', hint: 'この会社を', levels: ['chunk'] },
+              p3_e1: { ans: 'Faut-il inclure cette société', hint: 'この会社を含めるべきですか', levels: ['expert'] },
+              p3_m1: { ans: 'Faut-il inclure cette société ?', hint: '3. この会社を含めるべきですか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p4',
+            ja: '4. リストに追加してよいですか？',
+            template: '{{p4_1}} l’{{p4_2}} à la {{p4_3}} ?',
+            chunkTemplate: '{{p4_c1}} {{p4_c2}} ?',
+            expertTemplate: '{{p4_e1}} ?',
+            masterTemplate: '{{p4_m1}}',
+            blanks: {
+              p4_1: { ans: 'Puis-je', hint: '〜してもよいですか（倒置疑問形）', levels: ['grammar'] },
+              p4_2: { ans: 'ajouter', hint: '追加する・加える（不定詞）', levels: ['basic'] },
+              p4_3: { ans: 'liste', hint: 'リスト・一覧表（女性名詞）', levels: ['basic'] },
+              p4_c1: { ans: 'Puis-je l’ajouter', hint: 'それを追加してよいですか', levels: ['chunk'] },
+              p4_c2: { ans: 'à la liste', hint: 'リストに', levels: ['chunk'] },
+              p4_e1: { ans: 'Puis-je l’ajouter à la liste', hint: 'リストに追加してよいですか', levels: ['expert'] },
+              p4_m1: { ans: 'Puis-je l’ajouter à la liste ?', hint: '4. リストに追加してよいですか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p5',
+            ja: '5. どの時間枠がご都合よいですか？',
+            template: '{{p5_1}} {{p5_2}} vous {{p5_3}} ?',
+            chunkTemplate: '{{p5_c1}} {{p5_c2}} ?',
+            expertTemplate: '{{p5_e1}} ?',
+            masterTemplate: '{{p5_m1}}',
+            blanks: {
+              p5_1: { ans: 'Quel', hint: 'どの（疑問形容詞・男性単数）', levels: ['grammar'] },
+              p5_2: { ans: 'créneau', hint: '時間枠・空き時間（男性名詞）', levels: ['basic'] },
+              p5_3: { ans: 'conviendrait', hint: 'ご都合がよいでしょうか（条件法現在）', levels: ['basic', 'grammar'] },
+              p5_c1: { ans: 'Quel créneau', hint: 'どの時間枠が', levels: ['chunk'] },
+              p5_c2: { ans: 'vous conviendrait', hint: 'あなたにご都合がよいでしょうか', levels: ['chunk'] },
+              p5_e1: { ans: 'Quel créneau vous conviendrait', hint: 'どの時間枠がご都合よいですか', levels: ['expert'] },
+              p5_m1: { ans: 'Quel créneau vous conviendrait ?', hint: '5. どの時間枠がご都合よいですか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p6',
+            ja: '6. どのように進めればよいですか？',
+            template: 'Comment {{p6_1}}-vous {{p6_2}} je {{p6_3}} ?',
+            chunkTemplate: '{{p6_c1}} {{p6_c2}} ?',
+            expertTemplate: '{{p6_e1}} ?',
+            masterTemplate: '{{p6_m1}}',
+            blanks: {
+              p6_1: { ans: 'souhaitez', hint: 'お望みですか（丁寧な希望を表す動詞）', levels: ['basic'] },
+              p6_2: { ans: 'que', hint: '接続詞', levels: ['grammar'] },
+              p6_3: { ans: 'procède', hint: '進める・対処する（接続法現在・1人称単数）', levels: ['basic', 'grammar'] },
+              p6_c1: { ans: 'Comment souhaitez-vous', hint: 'どのようにご希望ですか', levels: ['chunk'] },
+              p6_c2: { ans: 'que je procède', hint: '私が進めることを（接続法）', levels: ['chunk'] },
+              p6_e1: { ans: 'Comment souhaitez-vous que je procède', hint: 'どのように進めればよいですか', levels: ['expert'] },
+              p6_m1: { ans: 'Comment souhaitez-vous que je procède ?', hint: '6. どのように進めればよいですか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p7',
+            ja: '7. 先方に確認します。',
+            template: 'Je vais {{p7_1}} {{p7_2}} de notre {{p7_3}}.',
+            chunkTemplate: '{{p7_c1}} {{p7_c2}}.',
+            expertTemplate: '{{p7_e1}}.',
+            masterTemplate: '{{p7_m1}}',
+            blanks: {
+              p7_1: { ans: 'vérifier', hint: '確認する（不定詞）', levels: ['basic'] },
+              p7_2: { ans: 'auprès', hint: '〜のもとで・〜に対して（auprès de の前置詞）', levels: ['basic', 'grammar'] },
+              p7_3: { ans: 'interlocuteur', hint: '話し相手・担当者・先方', levels: ['basic', 'grammar'] },
+              p7_c1: { ans: 'Je vais vérifier', hint: '私は確認します（近接未来）', levels: ['chunk'] },
+              p7_c2: { ans: 'auprès de notre interlocuteur', hint: '先方（担当者）に', levels: ['chunk'] },
+              p7_e1: { ans: 'Je vais vérifier auprès de notre interlocuteur', hint: '先方に確認します', levels: ['expert'] },
+              p7_m1: { ans: 'Je vais vérifier auprès de notre interlocuteur.', hint: '7. 先方に確認します。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p8',
+            ja: '8. 私が対応します。',
+            template: 'Je {{p8_1}} {{p8_2}}.',
+            chunkTemplate: '{{p8_c1}}.',
+            expertTemplate: '{{p8_e1}}.',
+            masterTemplate: '{{p8_m1}}',
+            blanks: {
+              p8_1: { ans: 'm’en', hint: '再帰代名詞＋中性代名詞（それを・その件を）', levels: ['grammar'] },
+              p8_2: { ans: 'occupe', hint: '対応する・引き受ける（s’occuper de の1人称単数）', levels: ['basic'] },
+              p8_c1: { ans: 'Je m’en occupe', hint: '私が対応します', levels: ['chunk'] },
+              p8_e1: { ans: 'Je m’en occupe', hint: '私が対応します', levels: ['expert'] },
+              p8_m1: { ans: 'Je m’en occupe.', hint: '8. 私が対応します。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p9',
+            ja: '9. こちらで完了しました。',
+            template: 'C’est {{p9_1}} de mon {{p9_2}}.',
+            chunkTemplate: '{{p9_c1}} {{p9_c2}}.',
+            expertTemplate: '{{p9_e1}}.',
+            masterTemplate: '{{p9_m1}}',
+            blanks: {
+              p9_1: { ans: 'fait', hint: '済んだ・完了した（過去分詞）', levels: ['basic'] },
+              p9_2: { ans: 'côté', hint: '側・方（de mon côté で「こちら側では」）', levels: ['basic', 'grammar'] },
+              p9_c1: { ans: 'C’est fait', hint: '完了しました', levels: ['chunk'] },
+              p9_c2: { ans: 'de mon côté', hint: 'こちら側では', levels: ['chunk'] },
+              p9_e1: { ans: 'C’est fait de mon côté', hint: 'こちらで完了しました', levels: ['expert'] },
+              p9_m1: { ans: 'C’est fait de mon côté.', hint: '9. こちらで完了しました。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p10',
+            ja: '10. 現在作業中です。',
+            template: 'Je suis {{p10_1}} {{p10_2}} de travailler {{p10_3}}.',
+            chunkTemplate: '{{p10_c1}} {{p10_c2}}.',
+            expertTemplate: '{{p10_e1}}.',
+            masterTemplate: '{{p10_m1}}',
+            blanks: {
+              p10_1: { ans: 'en', hint: '進行中を表す熟語（前置詞）', levels: ['grammar'] },
+              p10_2: { ans: 'train', hint: '進行中を表す熟語（名詞）', levels: ['basic'] },
+              p10_3: { ans: 'dessus', hint: 'その上で・その件について（副詞）', levels: ['basic', 'grammar'] },
+              p10_c1: { ans: 'Je suis en train de', hint: '私はちょうど〜しているところです', levels: ['chunk'] },
+              p10_c2: { ans: 'travailler dessus', hint: 'その件に取り組む', levels: ['chunk'] },
+              p10_e1: { ans: 'Je suis en train de travailler dessus', hint: '現在作業中です', levels: ['expert'] },
+              p10_m1: { ans: 'Je suis en train de travailler dessus.', hint: '10. 現在作業中です。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p11',
+            ja: '11. いくつか情報が不足しています。',
+            template: 'Il {{p11_1}} {{p11_2}} informations.',
+            chunkTemplate: '{{p11_c1}} {{p11_c2}}.',
+            expertTemplate: '{{p11_e1}}.',
+            masterTemplate: '{{p11_m1}}',
+            blanks: {
+              p11_1: { ans: 'manque', hint: '不足している・欠けている（非人称構文）', levels: ['basic'] },
+              p11_2: { ans: 'certaines', hint: 'いくつかの・ある一定の（女性複数一致）', levels: ['basic', 'grammar'] },
+              p11_c1: { ans: 'Il manque', hint: '〜が不足しています', levels: ['chunk'] },
+              p11_c2: { ans: 'certaines informations', hint: 'いくつかの情報が', levels: ['chunk'] },
+              p11_e1: { ans: 'Il manque certaines informations', hint: 'いくつか情報が不足しています', levels: ['expert'] },
+              p11_m1: { ans: 'Il manque certaines informations.', hint: '11. いくつか情報が不足しています。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p12',
+            ja: '12. 特別な指示はありますか？',
+            template: 'Avez-vous {{p12_1}} instructions {{p12_2}} ?',
+            chunkTemplate: '{{p12_c1}} {{p12_c2}} ?',
+            expertTemplate: '{{p12_e1}} ?',
+            masterTemplate: '{{p12_m1}}',
+            blanks: {
+              p12_1: { ans: 'des', hint: '不定冠詞複数形（否定文ではないので des）', levels: ['grammar'] },
+              p12_2: { ans: 'particulières', hint: '特別な・特有の（女性複数一致）', levels: ['basic', 'grammar'] },
+              p12_c1: { ans: 'Avez-vous des instructions', hint: '指示はありますか', levels: ['chunk'] },
+              p12_c2: { ans: 'particulières', hint: '特別な（女性複数）', levels: ['chunk'] },
+              p12_e1: { ans: 'Avez-vous des instructions particulières', hint: '特別な指示はありますか', levels: ['expert'] },
+              p12_m1: { ans: 'Avez-vous des instructions particulières ?', hint: '12. 特別な指示はありますか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p13',
+            ja: '13. 私の理解では……',
+            template: 'Si j’ai {{p13_1}} {{p13_2}}, ...',
+            chunkTemplate: '{{p13_c1}}, ...',
+            expertTemplate: '{{p13_e1}}, ...',
+            masterTemplate: '{{p13_m1}}',
+            blanks: {
+              p13_1: { ans: 'bien', hint: 'よく・正しく（副詞）', levels: ['grammar'] },
+              p13_2: { ans: 'compris', hint: '理解した（過去分詞）', levels: ['basic'] },
+              p13_c1: { ans: 'Si j’ai bien compris', hint: 'もし私が正しく理解していれば', levels: ['chunk'] },
+              p13_e1: { ans: 'Si j’ai bien compris', hint: '私の理解では', levels: ['expert'] },
+              p13_m1: { ans: 'Si j’ai bien compris, ...', hint: '13. 私の理解では……', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p14',
+            ja: '14. 進捗を随時お知らせします。',
+            template: 'Je vous {{p14_1}} {{p14_2}} courant.',
+            chunkTemplate: '{{p14_c1}} {{p14_c2}}.',
+            expertTemplate: '{{p14_e1}}.',
+            masterTemplate: '{{p14_m1}}',
+            blanks: {
+              p14_1: { ans: 'tiendrai', hint: '保つだろう・〜の状態にしておく（tenir の単純未来）', levels: ['basic', 'grammar'] },
+              p14_2: { ans: 'au', hint: '前置詞＋定冠詞の縮約（tenir au courant）', levels: ['grammar'] },
+              p14_c1: { ans: 'Je vous tiendrai', hint: '私はあなたを〜の状態にしておきます', levels: ['chunk'] },
+              p14_c2: { ans: 'au courant', hint: '事情に通じた状態に（随時お知らせ）', levels: ['chunk'] },
+              p14_e1: { ans: 'Je vous tiendrai au courant', hint: '進捗を随時お知らせします', levels: ['expert'] },
+              p14_m1: { ans: 'Je vous tiendrai au courant.', hint: '14. 進捗を随時お知らせします。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p15',
+            ja: '15. もし〜でしたら遠慮なくお知らせください。',
+            template: 'N’{{p15_1}} pas à me {{p15_2}} {{p15_3}} si...',
+            chunkTemplate: '{{p15_c1}} {{p15_c2}} si...',
+            expertTemplate: '{{p15_e1}} si...',
+            masterTemplate: '{{p15_m1}}',
+            blanks: {
+              p15_1: { ans: 'hésitez', hint: 'ためらう（命令形・2人称複数）', levels: ['basic', 'grammar'] },
+              p15_2: { ans: 'faire', hint: '〜させる（使役動詞の不定詞）', levels: ['grammar'] },
+              p15_3: { ans: 'savoir', hint: '知る（faire savoir で「知らせる」）', levels: ['basic'] },
+              p15_c1: { ans: 'N’hésitez pas à', hint: '遠慮なく〜してください', levels: ['chunk'] },
+              p15_c2: { ans: 'me faire savoir', hint: '私に知らせることを', levels: ['chunk'] },
+              p15_e1: { ans: 'N’hésitez pas à me faire savoir', hint: '遠慮なくお知らせください', levels: ['expert'] },
+              p15_m1: { ans: 'N’hésitez pas à me faire savoir si...', hint: '15. もし〜でしたら遠慮なくお知らせください。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p16',
+            ja: '16. これが最新版の資料です。',
+            template: '{{p16_1}} la {{p16_2}} version du {{p16_3}}.',
+            chunkTemplate: '{{p16_c1}} {{p16_c2}}.',
+            expertTemplate: '{{p16_e1}}.',
+            masterTemplate: '{{p16_m1}}',
+            blanks: {
+              p16_1: { ans: 'Voici', hint: 'こちらが〜です（提示する表現）', levels: ['basic'] },
+              p16_2: { ans: 'dernière', hint: '最新の・最後の（女性単数一致）', levels: ['basic', 'grammar'] },
+              p16_3: { ans: 'document', hint: '資料・書類（男性名詞）', levels: ['grammar'] },
+              p16_c1: { ans: 'Voici la dernière version', hint: 'こちらが最新版です', levels: ['chunk'] },
+              p16_c2: { ans: 'du document', hint: 'その資料の', levels: ['chunk'] },
+              p16_e1: { ans: 'Voici la dernière version du document', hint: 'これが最新版の資料です', levels: ['expert'] },
+              p16_m1: { ans: 'Voici la dernière version du document.', hint: '16. これが最新版の資料です。', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p17',
+            ja: '17. これにサインしてくれますか？',
+            template: '{{p17_1}}-vous {{p17_2}} ce {{p17_3}} ?',
+            chunkTemplate: '{{p17_c1}} {{p17_c2}} ?',
+            expertTemplate: '{{p17_e1}} ?',
+            masterTemplate: '{{p17_m1}}',
+            blanks: {
+              p17_1: { ans: 'Pourriez', hint: '〜していただけますか（pouvoir の条件法現在・2人称複数）', levels: ['basic', 'grammar'] },
+              p17_2: { ans: 'signer', hint: '署名する・サインする（不定詞）', levels: ['basic'] },
+              p17_3: { ans: 'document', hint: '書類・資料（男性名詞）', levels: ['grammar'] },
+              p17_c1: { ans: 'Pourriez-vous signer', hint: 'サインしていただけますか', levels: ['chunk'] },
+              p17_c2: { ans: 'ce document', hint: 'この書類に', levels: ['chunk'] },
+              p17_e1: { ans: 'Pourriez-vous signer ce document', hint: 'これにサインしてくれますか', levels: ['expert'] },
+              p17_m1: { ans: 'Pourriez-vous signer ce document ?', hint: '17. これにサインしてくれますか？', levels: ['master'], fullWidth: true }
+            }
+          },
+          {
+            id: 'p18',
+            ja: '18. この内容で間違いなさそうですか？',
+            template: '{{p18_1}} tout vous {{p18_2}} {{p18_3}} ?',
+            chunkTemplate: '{{p18_c1}} {{p18_c2}} ?',
+            expertTemplate: '{{p18_e1}} ?',
+            masterTemplate: '{{p18_m1}}',
+            blanks: {
+              p18_1: { ans: 'Est-ce que', hint: '疑問文を作る表現', levels: ['grammar'] },
+              p18_2: { ans: 'semble', hint: '〜のように思われる・見える（sembler の3人称単数現在）', levels: ['basic', 'grammar'] },
+              p18_3: { ans: 'correct', hint: '正しい・問題ない（男性単数）', levels: ['basic'] },
+              p18_c1: { ans: 'Est-ce que tout', hint: 'すべてが〜ですか', levels: ['chunk'] },
+              p18_c2: { ans: 'vous semble correct', hint: 'あなたにとって問題なさそうですか', levels: ['chunk'] },
+              p18_e1: { ans: 'Est-ce que tout vous semble correct', hint: 'この内容で間違いなさそうですか', levels: ['expert'] },
+              p18_m1: { ans: 'Est-ce que tout vous semble correct ?', hint: '18. この内容で間違いなさそうですか？', levels: ['master'], fullWidth: true }
+            }
+          }
+        ]
+      }
+    };
+
+    let currentArticle = 'business';
+
+    function getCurrentParagraphs() {
+      return articlesData[currentArticle].paragraphs;
+    }
+
+    function setArticle(articleKey) {
+      if (!articlesData[articleKey]) return;
+      currentArticle = articleKey;
+      modalShownForCurrentMode = false;
+
+      const selectEl = document.getElementById('article-select');
+      if (selectEl && selectEl.value !== articleKey) {
+        selectEl.value = articleKey;
+      }
+
+      const badge = document.getElementById('article-badge');
+      if (badge) {
+        badge.textContent = articlesData[articleKey].badge;
+      }
+
+      renderText();
+      updateScore();
+    }
+
+    const modeDescriptions = {
+      basic: '<span class="font-bold">🌱 初級（テンプレートの骨格）：</span> 段落のつなぎ言葉や汎用的な構文の核となる動詞を中心に暗記します。',
+      grammar: '<span class="font-bold">📘 中級（文法・接続の細部）：</span> 関係代名詞・ジェロンディフ・女性形の一致・時制など、試験で減点されやすい文法ポイントを押さえます。',
+      chunk: '<span class="font-bold">🧩 上級（数単語穴埋め）：</span> 2〜3単語ごとのリズムで定型表現の固まりをテンポよくタイピングして定着させます。',
+      expert: '<span class="font-bold">⚡ 超級（フレーズ再現）：</span> 重要なフランス語フレーズ単位で文章を段階的に組み立てます。',
+      master: '<span class="font-bold">👑 神級（完全暗唱）：</span> 覚えるべきフランス語表現・文章を丸ごと自力で再現します。'
+    };
+
+    let currentMode = 'basic';
+    let lastFocusedInput = null;
+    let modalShownForCurrentMode = false;
+
+    // アポストロフィの揺れ（' と ’）や余分な空白を正規化して比較
+    function normalizeText(str) {
+      return str
+        .trim()
+        .replace(/['‘`]/g, '’')
+        .replace(/\s+/g, ' ');
+    }
+
+    // モード切替
+    function setMode(mode) {
+      if (!modeDescriptions[mode]) return;
+      currentMode = mode;
+      modalShownForCurrentMode = false;
+
+      const modeSelectEl = document.getElementById('mode-select');
+      if (modeSelectEl && modeSelectEl.value !== mode) {
+        modeSelectEl.value = mode;
+      }
+
+      document.getElementById('mode-description').innerHTML = modeDescriptions[mode];
+
+      renderText();
+      updateScore();
+    }
+
+    // 文章と空欄をレンダリング
+    function renderText() {
+      const container = document.getElementById('text-container');
+      const promptBanner = document.getElementById('prompt-banner');
+      const articleObj = articlesData[currentArticle];
+
+      // TEF Part A などのリード文バナー制御
+      if (articleObj.promptFr && promptBanner) {
+        const showJa = document.getElementById('toggle-ja').checked;
+        promptBanner.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">${articleObj.promptTitle}</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">リード文（問題）</span>
+          </div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1">${articleObj.promptHeadline}</h3>
+          <p class="text-sm sm:text-[15px] text-slate-800 leading-relaxed">${articleObj.promptFr}</p>
+          <p class="ja-translation mt-2 pt-2 border-t border-amber-200/70 text-xs sm:text-sm text-amber-900/80 leading-relaxed ${showJa ? '' : 'hidden'}">${articleObj.promptJa}</p>
+        `;
+        promptBanner.classList.remove('hidden');
+      } else if (promptBanner) {
+        promptBanner.classList.add('hidden');
+        promptBanner.innerHTML = '';
+      }
+
+      container.innerHTML = '';
+      const showHint = document.getElementById('toggle-hint').checked;
+      const currentParagraphs = getCurrentParagraphs();
+
+      currentParagraphs.forEach((p, idx) => {
+        const card = document.createElement('section');
+        card.className = 'bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs';
+
+        // モードに応じて使用するテンプレートを選択
+        let activeTemplate = p.template;
+        if (currentMode === 'chunk' && p.chunkTemplate) {
+          activeTemplate = p.chunkTemplate;
+        } else if (currentMode === 'expert' && p.expertTemplate) {
+          activeTemplate = p.expertTemplate;
+        } else if (currentMode === 'master' && p.masterTemplate) {
+          activeTemplate = p.masterTemplate;
+        }
+
+        // [SUJET] などの汎用スロットを見やすいバッジに変換
+        let processedTemplate = activeTemplate.replace(/\[([^\]]+)\]/g, (match, label) => {
+          return `<span class="inline-block px-2 py-0.5 mx-0.5 text-xs sm:text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200/90 rounded-md align-baseline">[${label}]</span>`;
+        });
+
+        // テンプレート内の {{key}} を置換
+        const htmlContent = processedTemplate.replace(/\{\{(p\d+_[a-z0-9]+)\}\}/g, (match, key) => {
+          const item = p.blanks[key];
+          if (!item) return '';
+
+          // 現在のモードで空欄対象かチェック
+          if (item.levels.includes(currentMode)) {
+            const placeholderText = showHint ? item.hint : '…';
+
+            // 神級（1文丸ごと入力）の場合は複数行対応のtextareaにする
+            if (item.fullWidth) {
+              const rows = Math.max(1, Math.ceil(item.ans.length / 58));
+              return `<div class="blank-wrapper my-1.5 w-full" data-for="${key}">
+                <textarea
+                  id="input-${key}"
+                  data-key="${key}"
+                  data-ans="${item.ans}"
+                  data-hint="${item.hint}"
+                  placeholder="${placeholderText}"
+                  title="ヒント: ${item.hint}"
+                  rows="${rows}"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  class="blank-input w-full px-3 py-2 text-sm sm:text-base font-medium text-indigo-950 bg-indigo-50/60 border-b-2 border-indigo-400 rounded-lg placeholder:text-indigo-400/80 placeholder:text-xs resize-none leading-relaxed"
+                ></textarea>
+                <div class="feedback-box hidden mt-1.5 px-3 py-2 rounded-lg bg-rose-50/90 border border-rose-200 text-xs space-y-0.5"></div>
+              </div>`;
+            }
+
+            // 通常・上級・超級（インライン入力）
+            const widthCh = Math.min(Math.max(item.ans.length + 2, 6), 54);
+            return `<span class="blank-wrapper inline-flex flex-col align-baseline my-0.5 max-w-full" data-for="${key}">
+              <span class="inline-flex items-center max-w-full">
+                <input
+                  type="text"
+                  id="input-${key}"
+                  data-key="${key}"
+                  data-ans="${item.ans}"
+                  data-hint="${item.hint}"
+                  placeholder="${placeholderText}"
+                  title="ヒント: ${item.hint}"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  style="width: ${widthCh}ch; max-width: 100%;"
+                  class="blank-input px-2 py-0.5 mx-0.5 text-sm sm:text-base font-medium text-indigo-950 bg-indigo-50/60 border-b-2 border-indigo-400 rounded-t-md placeholder:text-indigo-400/80 placeholder:text-xs"
+                />
+              </span>
+              <span class="feedback-box hidden mt-1 px-2 py-1 rounded bg-rose-50/90 border border-rose-200 text-[11px] leading-snug text-left"></span>
+            </span>`;
+          } else {
+            return `<span class="text-slate-800">${item.ans}</span>`;
+          }
+        });
+
+        const showJa = document.getElementById('toggle-ja').checked;
+
+        let sectionLabel = '';
+        if (articleObj.isPhraseList) {
+          sectionLabel = `フレーズ ${idx + 1}`;
+        } else if (articleObj.isStory) {
+          sectionLabel = `第 ${idx + 1} 段落`;
+        } else {
+          sectionLabel = idx === 0 ? '宛名' : idx === currentParagraphs.length - 1 ? '結び・署名' : `第 ${idx} 段落`;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              ${sectionLabel}
+            </span>
+            ${currentMode === 'master' ? '<span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">👑 完全暗唱モード</span>' : ''}
+          </div>
+          <div class="text-base sm:text-[17px] leading-loose text-slate-800 font-normal">
+            ${htmlContent}
+          </div>
+          <p class="ja-translation mt-3 pt-2.5 border-t border-slate-100 text-xs sm:text-sm text-slate-500 leading-relaxed ${showJa ? '' : 'hidden'}">
+            ${p.ja}
+          </p>
+        `;
+
+        container.appendChild(card);
+      });
+
+      attachInputEvents();
+    }
+
+    // 各インプットにイベントリスナーを付与
+    function attachInputEvents() {
+      const inputs = Array.from(document.querySelectorAll('.blank-input'));
+
+      inputs.forEach((input, index) => {
+        input.addEventListener('focus', () => {
+          lastFocusedInput = input;
+        });
+
+        // リアルタイム判定（正解になったら即座に緑色にする）
+        input.addEventListener('input', () => {
+          const userVal = normalizeText(input.value);
+          const correctVal = normalizeText(input.dataset.ans);
+
+          if (userVal === correctVal) {
+            markCorrect(input);
+            clearFeedback(input);
+            updateScore();
+          } else {
+            // 途中入力中はニュートラル状態に戻す
+            input.classList.remove(
+              'bg-emerald-50', 'border-emerald-500', 'text-emerald-800',
+              'bg-rose-50', 'border-rose-500', 'text-rose-800'
+            );
+            input.classList.add('bg-indigo-50/60', 'border-indigo-400', 'text-indigo-950');
+            clearFeedback(input);
+            updateScore();
+          }
+        });
+
+        // Enterキーで単体判定＆次の空欄へ移動
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            validateSingle(input);
+            const nextInput = inputs[index + 1];
+            if (nextInput) {
+              nextInput.focus();
+            }
+          }
+        });
+      });
+
+      if (inputs.length > 0) {
+        lastFocusedInput = inputs[0];
+      }
+      syncRetryButtonVisibility();
+    }
+
+    function getFeedbackBox(input) {
+      const wrapper = input.closest('.blank-wrapper');
+      return wrapper ? wrapper.querySelector('.feedback-box') : null;
+    }
+
+    function clearFeedback(input) {
+      const box = getFeedbackBox(input);
+      if (box) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    function showIncorrectFeedback(input) {
+      const box = getFeedbackBox(input);
+      if (!box) return;
+      const correctAnswer = escapeHtml(input.dataset.ans);
+      box.innerHTML = `
+        <div class="text-emerald-700"><span class="font-semibold">正解：</span><span class="font-bold">${correctAnswer}</span></div>
+      `;
+      box.classList.remove('hidden');
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function syncRetryButtonVisibility() {
+      const btn = document.getElementById('retry-incorrect-btn');
+      if (!btn) return;
+      const hasIncorrect = Array.from(document.querySelectorAll('.blank-input')).some(
+        inp => inp.classList.contains('bg-rose-50')
+      );
+      btn.classList.toggle('hidden', !hasIncorrect);
+    }
+
+    function markCorrect(input) {
+      if (!input.classList.contains('bg-emerald-50')) {
+        input.classList.add('animate-pop');
+      }
+      input.classList.remove(
+        'bg-indigo-50/60', 'border-indigo-400', 'text-indigo-950',
+        'bg-rose-50', 'border-rose-500', 'text-rose-800'
+      );
+      input.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800');
+      clearFeedback(input);
+      syncRetryButtonVisibility();
+    }
+
+    function markIncorrect(input, showDetail = false) {
+      input.classList.remove(
+        'bg-indigo-50/60', 'border-indigo-400', 'text-indigo-950',
+        'bg-emerald-50', 'border-emerald-500', 'text-emerald-800'
+      );
+      input.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-800');
+      if (showDetail) {
+        showIncorrectFeedback(input);
+      }
+      syncRetryButtonVisibility();
+    }
+
+    function validateSingle(input) {
+      const userVal = normalizeText(input.value);
+      const correctVal = normalizeText(input.dataset.ans);
+      if (userVal === correctVal) {
+        markCorrect(input);
+      } else if (userVal.length > 0) {
+        markIncorrect(input, false);
+      }
+      updateScore();
+    }
+
+    // まとめて採点
+    function checkAll() {
+      const inputs = document.querySelectorAll('.blank-input');
+      inputs.forEach(input => {
+        const userVal = normalizeText(input.value);
+        const correctVal = normalizeText(input.dataset.ans);
+        if (userVal === correctVal) {
+          markCorrect(input);
+        } else {
+          markIncorrect(input, true);
+        }
+      });
+      updateScore();
+      syncRetryButtonVisibility();
+    }
+
+    // 間違えた箇所だけやり直す
+    function retryIncorrect() {
+      const inputs = Array.from(document.querySelectorAll('.blank-input'));
+      const incorrectInputs = inputs.filter(
+        inp => normalizeText(inp.value) !== normalizeText(inp.dataset.ans) || inp.classList.contains('bg-rose-50')
+      );
+
+      incorrectInputs.forEach(input => {
+        input.value = '';
+        input.classList.remove(
+          'bg-emerald-50', 'border-emerald-500', 'text-emerald-800',
+          'bg-rose-50', 'border-rose-500', 'text-rose-800'
+        );
+        input.classList.add('bg-indigo-50/60', 'border-indigo-400', 'text-indigo-950');
+        clearFeedback(input);
+      });
+
+      syncRetryButtonVisibility();
+      updateScore();
+
+      if (incorrectInputs.length > 0) {
+        incorrectInputs[0].focus();
+        incorrectInputs[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    // すべて答えを表示
+    function revealAll() {
+      const inputs = document.querySelectorAll('.blank-input');
+      inputs.forEach(input => {
+        input.value = input.dataset.ans;
+        markCorrect(input);
+      });
+      syncRetryButtonVisibility();
+      updateScore(true);
+    }
+
+    // リセット
+    function resetAll() {
+      modalShownForCurrentMode = false;
+      renderText();
+      updateScore();
+      const first = document.querySelector('.blank-input');
+      if (first) first.focus();
+    }
+
+    // スコア・プログレスバー更新
+    function updateScore(skipModal = false) {
+      const inputs = Array.from(document.querySelectorAll('.blank-input'));
+      const total = inputs.length;
+      const correctCount = inputs.filter(
+        inp => normalizeText(inp.value) === normalizeText(inp.dataset.ans)
+      ).length;
+
+      document.getElementById('score-text').textContent = `${correctCount} / ${total}`;
+      const percent = total === 0 ? 0 : Math.round((correctCount / total) * 100);
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+
+      if (!skipModal && total > 0 && correctCount === total && !modalShownForCurrentMode) {
+        modalShownForCurrentMode = true;
+        showModal();
+      }
+    }
+
+    // 特殊文字挿入
+    function insertChar(event, char) {
+      event.preventDefault();
+      const target = document.activeElement && document.activeElement.classList.contains('blank-input')
+        ? document.activeElement
+        : lastFocusedInput;
+
+      if (!target) return;
+
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      const val = target.value;
+
+      target.value = val.slice(0, start) + char + val.slice(end);
+      target.focus();
+      target.setSelectionRange(start + char.length, start + char.length);
+      target.dispatchEvent(new Event('input'));
+    }
+
+    // 和訳表示切替
+    function toggleTranslations() {
+      const show = document.getElementById('toggle-ja').checked;
+      document.querySelectorAll('.ja-translation').forEach(el => {
+        el.classList.toggle('hidden', !show);
+      });
+    }
+
+    // 空欄ヒント表示切替
+    function toggleHints() {
+      const show = document.getElementById('toggle-hint').checked;
+      document.querySelectorAll('.blank-input').forEach(el => {
+        el.placeholder = show ? el.dataset.hint : '…';
+      });
+    }
+
+    // モーダル制御
+    function showModal() {
+      const modal = document.getElementById('complete-modal');
+      const nextBtn = document.getElementById('next-level-btn');
+      if (currentMode === 'master') {
+        nextBtn.textContent = 'もう一度完全暗唱する';
+      } else {
+        nextBtn.textContent = '次のレベルへ進む →';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('complete-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function nextLevel() {
+      closeModal();
+      const order = ['basic', 'grammar', 'chunk', 'expert', 'master'];
+      const idx = order.indexOf(currentMode);
+      if (idx >= 0 && idx < order.length - 1) {
+        setMode(order[idx + 1]);
+      } else {
+        resetAll();
+      }
+    }
+
+    // 初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      const modeSelectEl = document.getElementById('mode-select');
+      if (modeSelectEl) {
+        modeSelectEl.value = currentMode;
+      }
+      const selectEl = document.getElementById('article-select');
+      if (selectEl) {
+        selectEl.value = currentArticle;
+      }
+      const badge = document.getElementById('article-badge');
+      if (badge && articlesData[currentArticle]) {
+        badge.textContent = articlesData[currentArticle].badge;
+      }
+      document.getElementById('mode-description').innerHTML = modeDescriptions[currentMode];
+      renderText();
+      updateScore();
+    });
+  </script>
+</body>
+</html>
