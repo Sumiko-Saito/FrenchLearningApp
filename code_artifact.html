@@ -66,15 +66,7 @@
         <div class="flex items-center gap-2 w-full sm:w-auto">
           <label for="article-select" class="text-xs font-semibold text-slate-600 shrink-0">文章を選択:</label>
           <select id="article-select" onchange="setArticle(this.value)" aria-label="文章バリエーションを選択" class="w-full sm:w-auto min-w-0 flex-1 sm:flex-initial px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 bg-indigo-50/70 hover:bg-indigo-50 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition">
-            <option value="business">表現集：職場で使えるフレーズ</option>
-            <option value="opinion">表現集：意見・主張</option>
-            <option value="argument">表現集：論理構成</option>
-            <option value="contrast">表現集：対比・反論</option>
-            <option value="cause">表現集：原因・結果</option>
-            <option value="analysis">表現集：抽象的な議論・評価</option>
-            <option value="solutions">表現集：解決策・提案</option>
-            <option value="conclusion">表現集：結論・まとめ</option>
-            <option value="priority">表現集：優先して覚える15表現</option>
+            <option value="business">表現集1</option>
             <option value="risks">TEF Part B：悪影響・リスク重視版</option>
             <option value="benefits">TEF Part B：利点・メリット重視版</option>
             <option value="tef1">TEF Part A：思いがけない発見</option>
@@ -1987,20 +1979,56 @@
       });
     }
     articlesData.business.hideModeSelector = true;
+    articlesData.business.hidePhraseLabels = true;
     articlesData.business.paragraphs = buildPhraseParagraphs(
       articlesData.business.paragraphs.map(paragraph => {
         const answer = Object.values(paragraph.blanks).find(item => item.levels.includes('master'))?.ans || '';
-        return [answer, paragraph.ja];
+        return [answer, paragraph.ja.replace(/^\d+\.\s*/, '')];
       })
     );
+    const phraseTabSize = 5;
+    const articleSelect = document.getElementById('article-select');
+    const firstTefOption = articleSelect.querySelector('option[value="risks"]');
+    function addPhraseTabOption(articleKey, label) {
+      const option = document.createElement('option');
+      option.value = articleKey;
+      option.textContent = label;
+      articleSelect.insertBefore(option, firstTefOption);
+    }
 
-    Object.entries(phraseTabs).forEach(([articleKey, tab]) => {
+    const workplacePhrases = articlesData.business.paragraphs;
+    const workplaceTabCount = Math.ceil(workplacePhrases.length / phraseTabSize);
+    articlesData.business.label = '表現集1';
+    articlesData.business.paragraphs = workplacePhrases.slice(0, phraseTabSize);
+    const workplaceOption = articleSelect.querySelector('option[value="business"]');
+    if (workplaceOption) workplaceOption.textContent = articlesData.business.label;
+
+    for (let tabIndex = 1; tabIndex < workplaceTabCount; tabIndex += 1) {
+      const articleKey = `business_${tabIndex + 1}`;
+      const label = `表現集${tabIndex + 1}`;
       articlesData[articleKey] = {
-        label: tab.label,
-        hideModeSelector: true,
-        isPhraseList: true,
-        paragraphs: buildPhraseParagraphs(tab.phrases)
+        ...articlesData.business,
+        label,
+        paragraphs: workplacePhrases.slice(tabIndex * phraseTabSize, (tabIndex + 1) * phraseTabSize)
       };
+      addPhraseTabOption(articleKey, label);
+    }
+
+    let phraseTabNumber = workplaceTabCount + 1;
+    Object.entries(phraseTabs).forEach(([categoryKey, tab]) => {
+      const tabCount = Math.ceil(tab.phrases.length / phraseTabSize);
+      for (let tabIndex = 0; tabIndex < tabCount; tabIndex += 1) {
+        const articleKey = `${categoryKey}_${tabIndex + 1}`;
+        const label = `表現集${phraseTabNumber}`;
+        phraseTabNumber += 1;
+        articlesData[articleKey] = {
+          label,
+          hideModeSelector: true,
+          isPhraseList: true,
+          paragraphs: buildPhraseParagraphs(tab.phrases.slice(tabIndex * phraseTabSize, (tabIndex + 1) * phraseTabSize))
+        };
+        addPhraseTabOption(articleKey, label);
+      }
     });
 
     let currentArticle = 'business';
@@ -2169,14 +2197,17 @@
         } else {
           sectionLabel = idx === 0 ? '宛名' : idx === currentParagraphs.length - 1 ? '結び・署名' : `第 ${idx} 段落`;
         }
-
-        card.innerHTML = `
+        const cardHeader = articleObj.hidePhraseLabels ? '' : `
           <div class="flex items-center justify-between mb-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               ${sectionLabel}
             </span>
             ${currentMode === 'master' && !articleObj.hideModeSelector ? '<span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">👑 完全暗唱モード</span>' : ''}
           </div>
+        `;
+
+        card.innerHTML = `
+          ${cardHeader}
           <div class="text-base sm:text-[17px] leading-loose text-slate-800 font-normal">
             ${htmlContent}
           </div>
