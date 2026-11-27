@@ -48,7 +48,7 @@
       </div>
 
       <!-- 難易度ドロップダウン -->
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0 w-auto">
+      <div id="mode-controls" class="flex items-center gap-1 sm:gap-2 shrink-0 w-auto">
         <label for="mode-select" class="text-[11px] sm:text-xs font-semibold text-slate-600 shrink-0">レベル:</label>
         <select id="mode-select" onchange="setMode(this.value)" aria-label="難易度レベルを選択" class="w-[108px] sm:w-auto min-w-0 px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100/70 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition">
           <option value="basic">🌱 初級：骨組み</option>
@@ -66,7 +66,15 @@
         <div class="flex items-center gap-2 w-full sm:w-auto">
           <label for="article-select" class="text-xs font-semibold text-slate-600 shrink-0">文章を選択:</label>
           <select id="article-select" onchange="setArticle(this.value)" aria-label="文章バリエーションを選択" class="w-full sm:w-auto min-w-0 flex-1 sm:flex-initial px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 bg-indigo-50/70 hover:bg-indigo-50 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition">
-            <option value="business">ビジネス・職場で使える定番表現</option>
+            <option value="business">表現集：職場で使えるフレーズ</option>
+            <option value="opinion">表現集：意見・主張</option>
+            <option value="argument">表現集：論理構成</option>
+            <option value="contrast">表現集：対比・反論</option>
+            <option value="cause">表現集：原因・結果</option>
+            <option value="analysis">表現集：抽象的な議論・評価</option>
+            <option value="solutions">表現集：解決策・提案</option>
+            <option value="conclusion">表現集：結論・まとめ</option>
+            <option value="priority">表現集：優先して覚える15表現</option>
             <option value="risks">TEF Part B：悪影響・リスク重視版</option>
             <option value="benefits">TEF Part B：利点・メリット重視版</option>
             <option value="tef1">TEF Part A：思いがけない発見</option>
@@ -104,9 +112,6 @@
   <main class="max-w-4xl mx-auto px-4 pt-6">
     <!-- 操作ガイド & オプション -->
     <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div id="mode-description" class="text-xs sm:text-sm text-indigo-950 leading-relaxed">
-        <span class="font-bold">💡 使い方：</span> 空欄に入力して <kbd class="px-1.5 py-0.5 bg-white border border-indigo-200 rounded text-xs font-mono">Enter</kbd> を押すと次の空欄へ移動します。各段落の「和訳・ヒント」を見ながら練習できます。
-      </div>
       <div class="flex items-center gap-3 shrink-0">
         <label class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-900 cursor-pointer select-none">
           <input type="checkbox" id="toggle-hint" checked onchange="toggleHints()" class="rounded text-indigo-600 focus:ring-indigo-500">
@@ -157,7 +162,7 @@
         🎉
       </div>
       <h2 class="text-xl font-bold text-slate-900">全問正解です！Félicitations !</h2>
-      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+      <p id="complete-message" class="text-sm text-slate-600 mt-2 leading-relaxed">
         このレベルの空欄をすべて完璧にタイピングできました。次のレベルに切り替えて、さらに記憶を盤石にしましょう！
       </p>
       <div class="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
@@ -1098,7 +1103,7 @@
         ]
       },
       business: {
-        label: 'ビジネス・職場で使える定番表現',
+        label: '表現集：職場で使えるフレーズ',
         badge: '現在：職場の確認・依頼・進捗報告にそのまま使える18フレーズ',
         isPhraseList: true,
         paragraphs: [
@@ -1403,6 +1408,601 @@
       }
     };
 
+    // TEF作文で使える表現集。各カテゴリを文章選択メニューから個別に練習できます。
+    const phraseTabs = {
+  "opinion": {
+    "label": "表現集：意見・主張",
+    "phrases": [
+      [
+        "À mon sens, ...",
+        "私の考えでは、リモートワークは従業員により大きな柔軟性をもたらします。",
+        "À mon sens, le télétravail offre davantage de flexibilité aux salariés."
+      ],
+      [
+        "De mon point de vue, ...",
+        "私の観点からすると、教育はすべての人が受けられるべきです。",
+        "De mon point de vue, l'éducation devrait être accessible à tous."
+      ],
+      [
+        "Je suis d'avis que ...",
+        "企業は従業員の研修にもっと投資すべきだと私は考えます。",
+        "Je suis d'avis que les entreprises doivent davantage investir dans la formation de leurs employés."
+      ],
+      [
+        "Il me semble que ...",
+        "SNSは私たちのコミュニケーションのあり方を大きく変えたように思います。",
+        "Il me semble que les réseaux sociaux ont profondément transformé nos modes de communication."
+      ],
+      [
+        "Je tiens à souligner que ...",
+        "環境への移行には社会全体の努力が必要であることを強調したいと思います。",
+        "Je tiens à souligner que la transition écologique nécessite des efforts collectifs."
+      ],
+      [
+        "Il convient de rappeler que ...",
+        "教育へのアクセスは基本的権利であることを改めて指摘する必要があります。",
+        "Il convient de rappeler que l'accès à l'éducation constitue un droit fondamental."
+      ],
+      [
+        "Il ne faut pas perdre de vue que ...",
+        "新しいテクノロジーにはリスクもあることを忘れてはなりません。",
+        "Il ne faut pas perdre de vue que les nouvelles technologies présentent aussi des risques."
+      ],
+      [
+        "Force est de constater que ...",
+        "経済的な発展にもかかわらず、社会的不平等が依然として存在することは認めざるを得ません。",
+        "Force est de constater que les inégalités sociales persistent malgré les progrès économiques."
+      ],
+      [
+        "La question mérite d'être posée.",
+        "学校での携帯電話の使用を制限すべきかという問題は、検討に値します。",
+        "La question mérite d'être posée : faut-il limiter l'utilisation des téléphones portables à l'école ?"
+      ],
+      [
+        "Tout porte à croire que ...",
+        "あらゆることから、AIは労働市場を長期的に変革すると考えられます。",
+        "Tout porte à croire que l'intelligence artificielle va transformer durablement le marché du travail."
+      ]
+    ]
+  },
+  "argument": {
+    "label": "表現集：論理構成",
+    "phrases": [
+      [
+        "Tout d'abord, ...",
+        "まず、リモートワークは通勤に費やす時間を削減できます。",
+        "Tout d'abord, le télétravail permet de réduire le temps consacré aux déplacements."
+      ],
+      [
+        "En premier lieu, ...",
+        "第一に、教育制度における機会均等を保証する必要があります。",
+        "En premier lieu, il est nécessaire de garantir l'égalité des chances dans le système éducatif."
+      ],
+      [
+        "Par ailleurs, ...",
+        "さらに、企業は環境保護において重要な役割を担っています。",
+        "Par ailleurs, les entreprises ont un rôle important à jouer dans la protection de l'environnement."
+      ],
+      [
+        "De surcroît, ...",
+        "そのうえ、新しいテクノロジーは情報へのアクセスを容易にします。",
+        "De surcroît, les nouvelles technologies facilitent l'accès à l'information."
+      ],
+      [
+        "Qui plus est, ...",
+        "さらに、この措置は公共支出の削減にも貢献する可能性があります。",
+        "Qui plus est, cette mesure pourrait contribuer à réduire les dépenses publiques."
+      ],
+      [
+        "À cela s'ajoute le fait que ...",
+        "これに加えて、多くの従業員が評価されていないと感じているという事実があります。",
+        "À cela s'ajoute le fait que de nombreux salariés souffrent d'un manque de reconnaissance."
+      ],
+      [
+        "Il convient également de prendre en compte ...",
+        "将来の世代への影響も考慮に入れる必要があります。",
+        "Il convient également de prendre en compte les conséquences sur les générations futures."
+      ],
+      [
+        "Un autre aspect à considérer est ...",
+        "もう一つ考慮すべき点は、この改革が中小企業に与える影響です。",
+        "Un autre aspect à considérer est l'impact de cette réforme sur les petites entreprises."
+      ],
+      [
+        "Cela soulève la question de ...",
+        "これはデジタルプラットフォームの責任という問題を提起します。",
+        "Cela soulève la question de la responsabilité des plateformes numériques."
+      ],
+      [
+        "Il est essentiel de distinguer ... de ...",
+        "この政策の経済的メリットと社会的影響を区別することが重要です。",
+        "Il est essentiel de distinguer les avantages économiques des conséquences sociales de cette politique."
+      ]
+    ]
+  },
+  "contrast": {
+    "label": "表現集：対比・反論",
+    "phrases": [
+      [
+        "Certes, ..., mais ...",
+        "確かにリモートワークは自由度を高めますが、従業員の孤立を深める可能性もあります。",
+        "Certes, le télétravail offre davantage de liberté, mais il peut également renforcer l'isolement des salariés."
+      ],
+      [
+        "Il est vrai que ... ; néanmoins, ...",
+        "SNSは交流を容易にするのは事実ですが、誤情報の拡散を促すこともあります。",
+        "Il est vrai que les réseaux sociaux facilitent les échanges, néanmoins ils favorisent parfois la diffusion de fausses informations."
+      ],
+      [
+        "Cela dit, ...",
+        "とはいえ、このイノベーションのメリットを過小評価すべきではありません。",
+        "Cela dit, il ne faut pas sous-estimer les bénéfices de cette innovation."
+      ],
+      [
+        "Toutefois, ...",
+        "しかしながら、この解決策は新たな不平等を生み出すおそれがあります。",
+        "Toutefois, cette solution risque de créer de nouvelles inégalités."
+      ],
+      [
+        "À l'inverse, ...",
+        "反対に、チームの結束を強めるために、依然として出社を重視する企業もあります。",
+        "À l'inverse, certaines entreprises privilégient encore le présentiel afin de renforcer la cohésion des équipes."
+      ],
+      [
+        "Contrairement à ce que l'on pourrait penser, ...",
+        "一般に考えられていることとは異なり、より長く働くことが必ずしも生産性の向上を意味するわけではありません。",
+        "Contrairement à ce que l'on pourrait penser, travailler davantage ne signifie pas nécessairement être plus productif."
+      ],
+      [
+        "Il serait réducteur de considérer que ...",
+        "AIを雇用に対する脅威としてのみ捉えるのは短絡的でしょう。",
+        "Il serait réducteur de considérer que l'intelligence artificielle représente uniquement une menace pour l'emploi."
+      ],
+      [
+        "Il ne s'agit pas tant de ... que de ...",
+        "問題は新しいテクノロジーを排除することではなく、その利用をより適切に規制することです。",
+        "Il ne s'agit pas tant de supprimer les nouvelles technologies que de mieux encadrer leur utilisation."
+      ],
+      [
+        "Cette approche présente néanmoins certaines limites.",
+        "しかし、このアプローチには、特に資金面で一定の限界があります。",
+        "Cette approche présente néanmoins certaines limites, notamment en matière de financement."
+      ],
+      [
+        "On ne saurait négliger ...",
+        "過剰な業務負担がもたらす心理的影響を軽視することはできません。",
+        "On ne saurait négliger les conséquences psychologiques de la surcharge de travail."
+      ]
+    ]
+  },
+  "cause": {
+    "label": "表現集：原因・結果",
+    "phrases": [
+      [
+        "Cela s'explique notamment par ...",
+        "これは特に人口の高齢化によって説明できます。",
+        "Cela s'explique notamment par le vieillissement de la population."
+      ],
+      [
+        "Cela découle de ...",
+        "この状況は教育制度への投資不足に起因します。",
+        "Cette situation découle d'un manque d'investissement dans le système éducatif.",
+        [
+          "découle d'"
+        ]
+      ],
+      [
+        "Cela résulte de ...",
+        "失業率の上昇は一部、景気減速の結果です。",
+        "La hausse du chômage résulte en partie du ralentissement économique.",
+        [
+          "résulte en partie du"
+        ]
+      ],
+      [
+        "Cela est dû en grande partie à ...",
+        "この変化は主に技術の進歩によるものです。",
+        "Cette évolution est due en grande partie aux progrès technologiques.",
+        [
+          "est due en grande partie aux"
+        ]
+      ],
+      [
+        "Cela contribue à ...",
+        "研修へのアクセスは若者のキャリア展望の改善に貢献します。",
+        "L'accès à la formation contribue à améliorer les perspectives professionnelles des jeunes.",
+        [
+          "contribue à"
+        ]
+      ],
+      [
+        "Cela entraîne ...",
+        "産業汚染は公衆衛生に深刻な影響をもたらします。",
+        "La pollution industrielle entraîne de graves conséquences sur la santé publique.",
+        [
+          "entraîne"
+        ]
+      ],
+      [
+        "Cela risque d'engendrer ...",
+        "SNSの過度な利用は若者に依存を引き起こすおそれがあります。",
+        "Une utilisation excessive des réseaux sociaux risque d'engendrer une dépendance chez les jeunes.",
+        [
+          "risque d'engendrer"
+        ]
+      ],
+      [
+        "Cela a pour conséquence de ...",
+        "手頃な価格の住宅の不足は、低所得世帯をさらに不安定な状況に追い込みます。",
+        "Le manque de logements abordables a pour conséquence de fragiliser les ménages modestes.",
+        [
+          "a pour conséquence de"
+        ]
+      ],
+      [
+        "Cela ne fait qu’aggraver la situation.",
+        "経済的不安定さは社会的不平等をさらに悪化させるだけです。",
+        "La précarité financière ne fait qu'aggraver les inégalités sociales."
+      ],
+      [
+        "Les répercussions se font sentir sur ...",
+        "この危機の影響は経済全体に及んでいます。",
+        "Les répercussions de cette crise se font sentir sur l'ensemble de l'économie.",
+        [
+          "se font sentir sur"
+        ]
+      ]
+    ]
+  },
+  "analysis": {
+    "label": "表現集：抽象的な議論・評価",
+    "phrases": [
+      [
+        "Il s'agit d'un enjeu majeur.",
+        "気候変動との闘いは、将来の世代にとって重大な課題です。",
+        "La lutte contre le changement climatique constitue un enjeu majeur pour les générations futures."
+      ],
+      [
+        "Ce phénomène prend de l’ampleur.",
+        "SNSの発展とともに、偽情報の問題が拡大しています。",
+        "Le phénomène de la désinformation prend de l'ampleur avec le développement des réseaux sociaux."
+      ],
+      [
+        "Cette tendance ne cesse de s’accentuer.",
+        "この傾向は大都市でますます強まっています。",
+        "Cette tendance ne cesse de s'accentuer dans les grandes métropoles."
+      ],
+      [
+        "Cela remet en question ...",
+        "AIの発展は一部の伝統的な職業のあり方に疑問を投げかけています。",
+        "Le développement de l'intelligence artificielle remet en question certaines professions traditionnelles.",
+        [
+          "remet en question"
+        ]
+      ],
+      [
+        "Cela met en évidence ...",
+        "この研究は男女間に依然として存在する不平等を浮き彫りにしています。",
+        "Cette étude met en évidence les inégalités persistantes entre les hommes et les femmes.",
+        [
+          "met en évidence"
+        ]
+      ],
+      [
+        "Cela soulève des préoccupations quant à ...",
+        "この状況は個人情報保護に関する懸念を生じさせます。",
+        "Cette situation soulève des préoccupations quant à la protection des données personnelles.",
+        [
+          "soulève des préoccupations quant à"
+        ]
+      ],
+      [
+        "Il est indispensable de trouver un équilibre entre ... et ...",
+        "経済成長と環境保護の間でバランスを見つけることが不可欠です。",
+        "Il est indispensable de trouver un équilibre entre la croissance économique et la protection de l'environnement."
+      ],
+      [
+        "Il convient d'adopter une approche nuancée.",
+        "AIがもたらす課題に対しては、バランスの取れたアプローチを採用する必要があります。",
+        "Il convient d'adopter une approche nuancée face aux défis posés par l'intelligence artificielle."
+      ],
+      [
+        "Les conséquences à long terme ne doivent pas être sous-estimées.",
+        "この改革の長期的な影響を過小評価してはなりません。",
+        "Les conséquences à long terme de cette réforme ne doivent pas être sous-estimées."
+      ],
+      [
+        "Cela mérite une réflexion approfondie.",
+        "機会均等の問題は十分に掘り下げて考える価値があります。",
+        "La question de l'égalité des chances mérite une réflexion approfondie."
+      ]
+    ]
+  },
+  "solutions": {
+    "label": "表現集：解決策・提案",
+    "phrases": [
+      [
+        "Il est essentiel de mettre en place ...",
+        "社会的不平等を減らすことを目的とした政策を導入することが不可欠です。",
+        "Il est essentiel de mettre en place des politiques visant à réduire les inégalités sociales."
+      ],
+      [
+        "Il serait judicieux de ...",
+        "再生可能エネルギーにさらに投資するのが賢明でしょう。",
+        "Il serait judicieux d'investir davantage dans les énergies renouvelables.",
+        [
+          "Il serait judicieux d'"
+        ]
+      ],
+      [
+        "Il faudrait envisager de ...",
+        "低所得世帯への支援制度を強化することを検討すべきでしょう。",
+        "Il faudrait envisager de renforcer les dispositifs de soutien aux familles modestes."
+      ],
+      [
+        "Les pouvoirs publics devraient prendre des mesures.",
+        "公的機関はエネルギー貧困と闘うための対策を講じるべきです。",
+        "Les pouvoirs publics devraient prendre des mesures pour lutter contre la précarité énergétique."
+      ],
+      [
+        "Il incombe aux entreprises de ...",
+        "従業員により良い労働環境を保証する責任は企業にあります。",
+        "Il incombe aux entreprises de garantir de meilleures conditions de travail à leurs salariés."
+      ],
+      [
+        "Une telle démarche permettrait de ...",
+        "そのような取り組みによって、市民の制度に対する信頼を高めることができるでしょう。",
+        "Une telle démarche permettrait de renforcer la confiance des citoyens envers les institutions."
+      ],
+      [
+        "Il est primordial de sensibiliser le public à ...",
+        "環境問題について人々の意識を高めることが極めて重要です。",
+        "Il est primordial de sensibiliser le public aux enjeux environnementaux.",
+        [
+          "Il est primordial de sensibiliser le public aux"
+        ]
+      ],
+      [
+        "Il convient de privilégier ...",
+        "自家用車の個人利用よりも公共交通機関を優先すべきです。",
+        "Il convient de privilégier les transports en commun plutôt que l'utilisation individuelle de la voiture."
+      ],
+      [
+        "Cela nécessite une volonté collective.",
+        "環境への移行には社会全体の意思と長期的な取り組みが必要です。",
+        "La transition écologique nécessite une volonté collective et un engagement à long terme."
+      ],
+      [
+        "Il ne suffit pas de ..., encore faut-il ...",
+        "市民の意識を高めるだけでは不十分で、実際に行動するための手段を与える必要があります。",
+        "Il ne suffit pas de sensibiliser les citoyens, encore faut-il leur donner les moyens d'agir."
+      ]
+    ]
+  },
+  "conclusion": {
+    "label": "表現集：結論・まとめ",
+    "phrases": [
+      [
+        "En définitive, ...",
+        "結局のところ、リモートワークにはメリットと課題の両方があります。",
+        "En définitive, le télétravail présente autant d'avantages que de défis."
+      ],
+      [
+        "Tout bien considéré, ...",
+        "すべてを考慮すると、この改革のメリットはデメリットを上回るように思われます。",
+        "Tout bien considéré, les bénéfices de cette réforme semblent l'emporter sur ses inconvénients."
+      ],
+      [
+        "En somme, ...",
+        "要するに、教育は不平等の削減において重要な役割を果たします。",
+        "En somme, l'éducation joue un rôle essentiel dans la réduction des inégalités."
+      ],
+      [
+        "Pour conclure, ...",
+        "結論として、私たちの仕事に対する考え方を見直す必要があります。",
+        "Pour conclure, il est nécessaire de repenser notre rapport au travail."
+      ],
+      [
+        "Il ressort de cette analyse que ...",
+        "この分析から、予防が依然として最も効果的な解決策であることが分かります。",
+        "Il ressort de cette analyse que la prévention reste la solution la plus efficace."
+      ],
+      [
+        "Force est de reconnaître que ...",
+        "技術の進歩がすべての人に同じように恩恵をもたらすわけではないことを認めざるを得ません。",
+        "Force est de reconnaître que les progrès technologiques ne profitent pas à tous de la même manière."
+      ],
+      [
+        "L'essentiel est de ...",
+        "最も重要なのは、公共サービスへの公平なアクセスを保証することです。",
+        "L'essentiel est de garantir un accès équitable aux services publics."
+      ],
+      [
+        "Il n’existe pas de solution universelle.",
+        "失業問題を解決する万能な方法は存在しません。",
+        "Il n'existe pas de solution universelle pour résoudre les problèmes liés au chômage."
+      ],
+      [
+        "Tout dépend de la manière dont ...",
+        "すべては政府がこれらの改革をどのように実施するか次第です。",
+        "Tout dépend de la manière dont les gouvernements mettent en œuvre ces réformes."
+      ],
+      [
+        "L’enjeu consiste donc à trouver un juste équilibre.",
+        "したがって、重要なのは経済的利益と社会的利益の間で適切なバランスを見つけることです。",
+        "L'enjeu consiste donc à trouver un juste équilibre entre les intérêts économiques et sociaux."
+      ]
+    ]
+  },
+  "priority": {
+    "label": "表現集：優先して覚える15表現",
+    "phrases": [
+      [
+        "Force est de constater que ...",
+        "社会的不平等が拡大し続けていることは認めざるを得ません。",
+        "Force est de constater que les inégalités sociales continuent de se creuser."
+      ],
+      [
+        "Il ne faut pas perdre de vue que ...",
+        "教育が社会的流動性の重要な要因であることを忘れてはなりません。",
+        "Il ne faut pas perdre de vue que l'éducation est un facteur essentiel de mobilité sociale."
+      ],
+      [
+        "Cela soulève la question de ...",
+        "これは環境保護における企業の責任という問題を提起します。",
+        "Cela soulève la question de la responsabilité des entreprises dans la protection de l'environnement."
+      ],
+      [
+        "Il serait réducteur de considérer que ...",
+        "仕事上の成功が給与水準だけで決まると考えるのは短絡的でしょう。",
+        "Il serait réducteur de considérer que la réussite professionnelle dépend uniquement du niveau de salaire."
+      ],
+      [
+        "Il ne s'agit pas tant de ... que de ...",
+        "問題は労働時間を減らすことよりも、より良い環境で働くことです。",
+        "Il ne s'agit pas tant de travailler moins que de travailler dans de meilleures conditions."
+      ],
+      [
+        "Cela découle de ...",
+        "この危機は一部、当局の予測不足に起因しています。",
+        "Cette crise découle en partie d'un manque d'anticipation de la part des autorités.",
+        [
+          "découle en partie d'"
+        ]
+      ],
+      [
+        "Cela ne fait qu’aggraver ...",
+        "具体的な対策がないことは状況を悪化させるだけです。",
+        "L'absence de mesures concrètes ne fait qu'aggraver la situation.",
+        [
+          "ne fait qu'aggraver"
+        ]
+      ],
+      [
+        "Cela met en évidence ...",
+        "この研究は汚染が健康に与える悪影響を浮き彫りにしています。",
+        "Cette étude met en évidence les effets négatifs de la pollution sur la santé.",
+        [
+          "met en évidence"
+        ]
+      ],
+      [
+        "Cette tendance ne cesse de s’accentuer.",
+        "この傾向は若い世代の間でますます強まっています。",
+        "Cette tendance ne cesse de s'accentuer chez les jeunes générations."
+      ],
+      [
+        "Il convient d'adopter une approche nuancée.",
+        "異なる視点を考慮するため、バランスの取れたアプローチを採用する必要があります。",
+        "Il convient d'adopter une approche nuancée afin de tenir compte des différents points de vue."
+      ],
+      [
+        "Il serait judicieux de ...",
+        "公共インフラへの投資を強化するのが賢明でしょう。",
+        "Il serait judicieux de renforcer les investissements dans les infrastructures publiques."
+      ],
+      [
+        "Il incombe à ... de ...",
+        "すべての人に医療へのアクセスを保証する責任は公的機関にあります。",
+        "Il incombe aux pouvoirs publics de garantir l'accès aux soins pour tous.",
+        [
+          "Il incombe aux",
+          "de"
+        ]
+      ],
+      [
+        "Il ne suffit pas de ..., encore faut-il ...",
+        "汚染車両を禁止するだけでは不十分で、利用しやすい代替手段を整備する必要があります。",
+        "Il ne suffit pas d'interdire les véhicules polluants, encore faut-il développer des alternatives accessibles.",
+        [
+          "Il ne suffit pas d'",
+          "encore faut-il"
+        ]
+      ],
+      [
+        "Il ressort de cette analyse que ...",
+        "この分析から、事後的な介入より予防の方が望ましいことが分かります。",
+        "Il ressort de cette analyse que la prévention est préférable à une intervention tardive."
+      ],
+      [
+        "Tout bien considéré, ...",
+        "すべてを考慮すると、即時的な対応より持続可能な解決策を優先する方が望ましいです。",
+        "Tout bien considéré, il est préférable de privilégier une solution durable plutôt qu'une réponse immédiate."
+      ]
+    ]
+  }
+};
+
+    function findPhraseAnchor(text, anchor, fromIndex) {
+      const beginsWithLetter = /[\p{L}\p{M}]/u.test(anchor[0] || '');
+      const endsWithLetter = /[\p{L}\p{M}]/u.test(anchor[anchor.length - 1] || '');
+      const isLetter = char => !!char && /[\p{L}\p{M}]/u.test(char);
+      let index = text.indexOf(anchor, fromIndex);
+      while (index >= 0) {
+        const before = text[index - 1] || '';
+        const after = text[index + anchor.length] || '';
+        if ((!beginsWithLetter || !isLetter(before)) && (!endsWithLetter || !isLetter(after))) return index;
+        index = text.indexOf(anchor, index + 1);
+      }
+      return -1;
+    }
+
+    function buildPhraseParagraphs(phrases) {
+      return phrases.map(([frame, japanese, exampleFrench, explicitTargets], index) => {
+        const sample = exampleFrench || frame;
+        const blanks = {};
+        const variableSlots = [...frame.matchAll(/\.{3,}|…/g)];
+        const targets = variableSlots.length
+          ? (explicitTargets || frame.split(/\.{3,}|…/g)
+              .map(part => part.replace(/^[\s,;:!?]+|[\s,;:!?]+$/g, ''))
+              .filter(Boolean))
+          : [sample];
+        let template = '';
+        let cursor = 0;
+
+        targets.forEach((target, targetIndex) => {
+          const matchIndex = variableSlots.length ? findPhraseAnchor(sample, target, cursor) : 0;
+          if (matchIndex < 0) throw new Error('Phrase anchor not found: ' + target);
+          const key = 'p' + (index + 1) + '_' + (targetIndex + 1);
+          template += sample.slice(cursor, matchIndex) + '{{' + key + '}}';
+          blanks[key] = {
+            ans: target,
+            hint: Array.from(target)[0] || '',
+            levels: ['basic', 'grammar', 'chunk', 'expert', 'master'],
+            fullWidth: variableSlots.length === 0
+          };
+          cursor = matchIndex + target.length;
+        });
+        template += sample.slice(cursor);
+
+        return {
+          id: 'p' + (index + 1),
+          ja: japanese,
+          template,
+          chunkTemplate: template,
+          expertTemplate: template,
+          masterTemplate: template,
+          blanks
+        };
+      });
+    }
+    articlesData.business.hideModeSelector = true;
+    articlesData.business.paragraphs = buildPhraseParagraphs(
+      articlesData.business.paragraphs.map(paragraph => {
+        const answer = Object.values(paragraph.blanks).find(item => item.levels.includes('master'))?.ans || '';
+        return [answer, paragraph.ja];
+      })
+    );
+
+    Object.entries(phraseTabs).forEach(([articleKey, tab]) => {
+      articlesData[articleKey] = {
+        label: tab.label,
+        hideModeSelector: true,
+        isPhraseList: true,
+        paragraphs: buildPhraseParagraphs(tab.phrases)
+      };
+    });
+
     let currentArticle = 'business';
 
     function getCurrentParagraphs() {
@@ -1413,6 +2013,8 @@
       if (!articlesData[articleKey]) return;
       currentArticle = articleKey;
       modalShownForCurrentMode = false;
+      const articleObj = articlesData[articleKey];
+      document.getElementById('mode-controls').classList.toggle('hidden', !!articleObj.hideModeSelector);
 
       const selectEl = document.getElementById('article-select');
       if (selectEl && selectEl.value !== articleKey) {
@@ -1422,14 +2024,6 @@
       renderText();
       updateScore();
     }
-
-    const modeDescriptions = {
-      basic: '<span class="font-bold">🌱 初級（テンプレートの骨格）：</span> 段落のつなぎ言葉や汎用的な構文の核となる動詞を中心に暗記します。',
-      grammar: '<span class="font-bold">📘 中級（文法・接続の細部）：</span> 関係代名詞・ジェロンディフ・女性形の一致・時制など、試験で減点されやすい文法ポイントを押さえます。',
-      chunk: '<span class="font-bold">🧩 上級（数単語穴埋め）：</span> 2〜3単語ごとのリズムで定型表現の固まりをテンポよくタイピングして定着させます。',
-      expert: '<span class="font-bold">⚡ 超級（フレーズ再現）：</span> 重要なフランス語フレーズ単位で文章を段階的に組み立てます。',
-      master: '<span class="font-bold">👑 神級（完全暗唱）：</span> 覚えるべきフランス語表現・文章を丸ごと自力で再現します。'
-    };
 
     let currentMode = 'basic';
     let lastFocusedInput = null;
@@ -1443,9 +2037,11 @@
         .replace(/\s+/g, ' ');
     }
 
+
+
     // モード切替
     function setMode(mode) {
-      if (!modeDescriptions[mode]) return;
+      if (!['basic', 'grammar', 'chunk', 'expert', 'master'].includes(mode)) return;
       currentMode = mode;
       modalShownForCurrentMode = false;
 
@@ -1453,8 +2049,6 @@
       if (modeSelectEl && modeSelectEl.value !== mode) {
         modeSelectEl.value = mode;
       }
-
-      document.getElementById('mode-description').innerHTML = modeDescriptions[mode];
 
       renderText();
       updateScore();
@@ -1581,7 +2175,7 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               ${sectionLabel}
             </span>
-            ${currentMode === 'master' ? '<span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">👑 完全暗唱モード</span>' : ''}
+            ${currentMode === 'master' && !articleObj.hideModeSelector ? '<span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">👑 完全暗唱モード</span>' : ''}
           </div>
           <div class="text-base sm:text-[17px] leading-loose text-slate-800 font-normal">
             ${htmlContent}
@@ -1616,7 +2210,6 @@
             clearFeedback(input);
             updateScore();
           } else {
-            // 途中入力中はニュートラル状態に戻す
             input.classList.remove(
               'bg-emerald-50', 'border-emerald-500', 'text-emerald-800',
               'bg-rose-50', 'border-rose-500', 'text-rose-800'
@@ -1841,10 +2434,15 @@
     function showModal() {
       const modal = document.getElementById('complete-modal');
       const nextBtn = document.getElementById('next-level-btn');
-      if (currentMode === 'master') {
+      if (articlesData[currentArticle].hideModeSelector) {
+        nextBtn.textContent = 'もう一度練習する';
+        document.getElementById('complete-message').textContent = 'すべての入力欄に記入しました。';
+      } else if (currentMode === 'master') {
         nextBtn.textContent = 'もう一度完全暗唱する';
+        document.getElementById('complete-message').textContent = 'このレベルの空欄をすべて完璧にタイピングできました。次のレベルに切り替えて、さらに記憶を盤石にしましょう！';
       } else {
         nextBtn.textContent = '次のレベルへ進む →';
+        document.getElementById('complete-message').textContent = 'このレベルの空欄をすべて完璧にタイピングできました。次のレベルに切り替えて、さらに記憶を盤石にしましょう！';
       }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1858,6 +2456,10 @@
 
     function nextLevel() {
       closeModal();
+      if (articlesData[currentArticle].hideModeSelector) {
+        resetAll();
+        return;
+      }
       const order = ['basic', 'grammar', 'chunk', 'expert', 'master'];
       const idx = order.indexOf(currentMode);
       if (idx >= 0 && idx < order.length - 1) {
@@ -1877,9 +2479,7 @@
       if (selectEl) {
         selectEl.value = currentArticle;
       }
-      document.getElementById('mode-description').innerHTML = modeDescriptions[currentMode];
-      renderText();
-      updateScore();
+      setArticle(currentArticle);
     });
   </script>
 </body>
