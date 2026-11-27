@@ -13,6 +13,12 @@
     .blank-input {
       transition: all 0.2s ease;
     }
+    /* iOS Safari zooms the page when a focused field uses text below 16px. */
+    @media (max-width: 640px) {
+      .blank-input {
+        font-size: 16px;
+      }
+    }
     .blank-input:focus {
       outline: none;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
